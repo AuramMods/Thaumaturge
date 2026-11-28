@@ -3,6 +3,8 @@ package com.leclowndu93150.thaumaturge.content.research.scan;
 import com.leclowndu93150.thaumaturge.api.research.scan.ScanEntry;
 import com.leclowndu93150.thaumaturge.api.research.scan.ScanTarget;
 import com.leclowndu93150.thaumaturge.api.research.scan.ScannedBlock;
+import com.leclowndu93150.thaumaturge.api.research.scan.ScannedBlockType;
+import com.leclowndu93150.thaumaturge.api.research.scan.ScannedEntityType;
 import com.leclowndu93150.thaumaturge.api.aspect.AspectIndexAccess;
 import com.leclowndu93150.thaumaturge.api.aspect.AspectList;
 import com.leclowndu93150.thaumaturge.api.capability.KnowledgeType;
@@ -47,6 +49,10 @@ public final class ScanBindings implements ScanningManager.Bindings {
         }
         if (scan instanceof ScannedBlock block) {
             target = target.withSubject(level.getBlockState(block.pos()).getBlock().builtInRegistryHolder().key());
+        } else if (scan instanceof ScannedBlockType block) {
+            target = target.withSubject(block.block().builtInRegistryHolder().key());
+        } else if (scan instanceof ScannedEntityType creature) {
+            target = target.withSubject(creature.type().builtInRegistryHolder().key());
         } else if (scan != null) {
             Entity creature = scan.creature();
             if (creature != null) {

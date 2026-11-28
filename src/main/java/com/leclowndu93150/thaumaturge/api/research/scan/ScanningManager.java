@@ -14,6 +14,7 @@ import net.minecraft.core.Holder;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.player.Player;
@@ -23,6 +24,7 @@ import net.minecraft.world.level.material.FluidState;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.Vec3;
 import net.minecraft.world.phys.shapes.CollisionContext;
+import net.minecraftforge.common.MinecraftForge;
 import org.jspecify.annotations.Nullable;
 
 /**
@@ -178,6 +180,11 @@ public final class ScanningManager {
                 progressed = true;
             }
         }
+        if (refusal == null && player instanceof ServerPlayer server && target instanceof ScannedEntity live
+                && PlayerResearchAccess.of(player).knows(ScanKeys.entity(live.entity().getType()))
+                && BINDING.get().scanDenial(player, target, null, ScanKeys.entity(live.entity().getType())) == null) {
+            MinecraftForge.EVENT_BUS.post(new ScanExaminedEvent(server, target));
+        }
         return new ScanResult(found, silent, refusal, progressed);
     }
 
@@ -246,6 +253,10 @@ public final class ScanningManager {
      * @return the item form, or an empty stack
      */
     public static ItemStack stackOf(Player player, ScanTarget target) {
+        if (target instanceof ScannedBlockType historical) {
+            return BINDING.get().hidesItemForm(historical.block().defaultBlockState())
+                    ? ItemStack.EMPTY : new ItemStack(historical.block());
+        }
         if (!(target instanceof ScannedBlock block)) {
             return target.carriedStack();
         }

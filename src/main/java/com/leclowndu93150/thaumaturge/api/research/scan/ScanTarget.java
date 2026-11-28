@@ -4,6 +4,7 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.block.Block;
 import org.jspecify.annotations.Nullable;
 
 /**
@@ -11,13 +12,21 @@ import org.jspecify.annotations.Nullable;
  *
  * @since 1.0.0
  */
-public sealed interface ScanTarget permits ScannedBlock, ScannedEntity, ScannedEntityType, ScannedStack, ScannedSky {
+public sealed interface ScanTarget permits ScannedBlock, ScannedBlockType, ScannedEntity, ScannedEntityType, ScannedStack, ScannedSky {
     /**
      * @param pos a block in the scanning player's level
      * @return a block target
      */
     static ScanTarget block(BlockPos pos) {
         return new ScannedBlock(pos);
+    }
+
+    /**
+     * @param block a previously discovered block type
+     * @return a target for its base item-form aspects, if the block has an ordinary item form
+     */
+    static ScanTarget blockType(Block block) {
+        return new ScannedBlockType(block);
     }
 
     /**
