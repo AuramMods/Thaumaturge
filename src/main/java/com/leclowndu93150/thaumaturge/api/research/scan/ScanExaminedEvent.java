@@ -3,7 +3,7 @@ package com.leclowndu93150.thaumaturge.api.research.scan;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraftforge.eventbus.api.Event;
 
-/** A permitted server-side examination of a live subject, including a subject already researched. */
+/** A successful server-side scan of a living subject, including repeat examinations of a rescannable subject. */
 public final class ScanExaminedEvent extends Event {
     private final ServerPlayer player;
     private final ScanTarget target;

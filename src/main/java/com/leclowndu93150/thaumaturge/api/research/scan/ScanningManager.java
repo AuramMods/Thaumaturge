@@ -180,7 +180,7 @@ public final class ScanningManager {
                 progressed = true;
             }
         }
-        if (refusal == null && player instanceof ServerPlayer server && target instanceof ScannedEntity live
+        if (found && refusal == null && player instanceof ServerPlayer server && target instanceof ScannedEntity live
                 && PlayerResearchAccess.of(player).knows(ScanKeys.entity(live.entity().getType()))
                 && BINDING.get().scanDenial(player, target, null, ScanKeys.entity(live.entity().getType())) == null) {
             MinecraftForge.EVENT_BUS.post(new ScanExaminedEvent(server, target));
@@ -213,6 +213,22 @@ public final class ScanningManager {
      * @return whether the target has an inventory, could still advance research the player lacks, or would trigger a keyless subject
      */
     public static boolean isStillScannable(Player player, ScanTarget target) {
+        return isStillScannable(player, target, entries(player));
+    }
+
+    /**
+     * Filters a discovery batch using a single scan registry snapshot and the active scan rules.
+     * @param player the scanning player
+     * @param targets candidate targets
+     * @return candidates that could still advance a scan
+     */
+    public static List<ScanTarget> unscanned(Player player, Collection<ScanTarget> targets) {
+        var entries = entries(player);
+        return targets.stream().filter(target -> BINDING.get().scanDenial(player, target, null, null) == null
+                && isStillScannable(player, target, entries)).toList();
+    }
+
+    private static boolean isStillScannable(Player player, ScanTarget target, List<Holder.Reference<ScanEntry>> entries) {
         if (ScanInventories.hasInventory(player, target)) {
             return true;
         }
@@ -226,7 +242,7 @@ public final class ScanningManager {
                 return true;
             }
         }
-        for (Holder.Reference<ScanEntry> holder : entries(player)) {
+        for (Holder.Reference<ScanEntry> holder : entries) {
             ScanEntry entry = holder.value();
             if (entry.matches(player, target) && !knowledge.knows(entry.key())) {
                 return true;

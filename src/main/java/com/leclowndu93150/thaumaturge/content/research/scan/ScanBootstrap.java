@@ -27,6 +27,7 @@ public final class ScanBootstrap {
     public static void onCommonSetup(FMLCommonSetupEvent event) {
         event.enqueueWork(() -> {
             ScanningManager.register(new ScanGeneric());
+            ScanningManager.register(new ScanFluxRift());
             ScanningManager.register(new ScanNode());
             ScanningManager.register(new ScanSky());
             for (Holder.Reference<MobEffect> effect :
