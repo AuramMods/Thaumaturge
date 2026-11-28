@@ -12,17 +12,39 @@ import com.leclowndu93150.thaumaturge.client.screen.widget.TTButton;
 import java.lang.reflect.Field;
 import java.lang.reflect.Method;
 import java.util.List;
+import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.Options;
 import net.minecraft.client.gui.components.events.GuiEventListener;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.sounds.SoundManager;
 import net.minecraft.core.Holder;
 import net.minecraft.resources.ResourceLocation;
 import org.junit.jupiter.api.Test;
+import org.lwjgl.glfw.GLFW;
 import org.mockito.MockedStatic;
 
 class BookReturnNavigationTest {
     private static final ResourceLocation RECIPE = ResourceLocation.withDefaultNamespace("test_recipe");
+
+    @Test
+    void escapeClosesTheBookInOnePressEvenWithAnInsertOpen() throws Exception {
+        Options options = mock(Options.class);
+        field(Options.class, "keyInventory").set(options, mock(KeyMapping.class));
+        for (String insert : List.of("", "shownRecipe", "showingAspects", "showingKnowledge", "showingConstruct")) {
+            Minecraft game = mock(Minecraft.class);
+            field(Minecraft.class, "options").set(game, options);
+            Screen map = mock(Screen.class);
+            EntryDetailScreen detail = detail(game, map);
+            if (!insert.isEmpty()) {
+                field(EntryDetailScreen.class, insert).set(detail, insert.equals("shownRecipe") ? RECIPE : true);
+            }
+
+            assertTrue(detail.keyPressed(GLFW.GLFW_KEY_ESCAPE, 0, 0));
+            verify(game).setScreen(null);
+            verify(game, org.mockito.Mockito.never()).setScreen(map);
+        }
+    }
 
     @Test
     void rightClickClosesTheInsertBeforeReturningToTheSameMap() throws Exception {

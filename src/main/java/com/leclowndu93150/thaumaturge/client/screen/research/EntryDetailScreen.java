@@ -2685,6 +2685,11 @@ public final class EntryDetailScreen extends AbstractTTScreen {
 
     @Override
     public boolean keyPressed(int keyCode, int scanCode, int modifiers) {
+        if (keyCode == GLFW.GLFW_KEY_ESCAPE) {
+            // Clear the Forge GUI layers so Escape closes the book from any depth.
+            if (minecraft != null) minecraft.setScreen(null);
+            return true;
+        }
         if (minecraft != null && minecraft.options.keyInventory.matches(keyCode, scanCode)) {
             onClose();
             return true;
