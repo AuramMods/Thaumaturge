@@ -15,6 +15,7 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.state.BlockState;
@@ -281,6 +282,9 @@ public final class ScanningManager {
      * @return the aspects of the scanned creature, or of the target's item form; empty when it has neither
      */
     public static AspectList aspectsOf(Player player, ScanTarget target) {
+        if (target instanceof ScannedEntityType historical) {
+            return BINDING.get().entityTypeAspects(historical.type());
+        }
         Entity creature = target.creature();
         if (creature != null) {
             return entityAspects(creature);
@@ -384,6 +388,14 @@ public final class ScanningManager {
          * @return the entity's aspects
          */
         AspectList entityAspects(Entity entity);
+
+        /**
+         * @param type an entity type without instance-specific traits
+         * @return the type's base aspects
+         */
+        default AspectList entityTypeAspects(EntityType<?> type) {
+            return AspectList.EMPTY;
+        }
 
         /**
          * @param state a block state

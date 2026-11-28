@@ -2,6 +2,7 @@ package com.leclowndu93150.thaumaturge.api.research.scan;
 
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.item.ItemStack;
 import org.jspecify.annotations.Nullable;
 
@@ -10,7 +11,7 @@ import org.jspecify.annotations.Nullable;
  *
  * @since 1.0.0
  */
-public sealed interface ScanTarget permits ScannedBlock, ScannedEntity, ScannedStack, ScannedSky {
+public sealed interface ScanTarget permits ScannedBlock, ScannedEntity, ScannedEntityType, ScannedStack, ScannedSky {
     /**
      * @param pos a block in the scanning player's level
      * @return a block target
@@ -25,6 +26,16 @@ public sealed interface ScanTarget permits ScannedBlock, ScannedEntity, ScannedS
      */
     static ScanTarget entity(Entity entity) {
         return new ScannedEntity(entity);
+    }
+
+    /**
+     * Scan the base aspects of a known entity type without creating an entity. Live traits, equipment, and
+     * scans that require an actual entity are excluded.
+     * @param type the entity type from the discovery
+     * @return a type-level target using the same scan key as the live creature
+     */
+    static ScanTarget entityType(EntityType<?> type) {
+        return new ScannedEntityType(type);
     }
 
     /**

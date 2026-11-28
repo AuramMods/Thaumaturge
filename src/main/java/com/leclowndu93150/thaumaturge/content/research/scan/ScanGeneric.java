@@ -6,6 +6,7 @@ import com.leclowndu93150.thaumaturge.api.aspect.IAspect;
 import com.leclowndu93150.thaumaturge.api.research.scan.IScannable;
 import com.leclowndu93150.thaumaturge.api.research.scan.ScanKeys;
 import com.leclowndu93150.thaumaturge.api.research.scan.ScanTarget;
+import com.leclowndu93150.thaumaturge.api.research.scan.ScannedEntityType;
 import com.leclowndu93150.thaumaturge.api.research.scan.ScanningManager;
 import com.leclowndu93150.thaumaturge.content.research.pool.AspectPools;
 import java.util.stream.Stream;
@@ -26,6 +27,9 @@ public final class ScanGeneric implements IScannable {
 
     @Override
     public @Nullable ResourceLocation research(Player player, ScanTarget target) {
+        if (target instanceof ScannedEntityType historical) {
+            return ScanKeys.entity(historical.type());
+        }
         Entity creature = target.creature();
         if (creature != null) {
             return ScanKeys.entity(creature.getType());
