@@ -213,7 +213,7 @@ public final class ScanningManager {
      * @return whether the target has an inventory, could still advance research the player lacks, or would trigger a keyless subject
      */
     public static boolean isStillScannable(Player player, ScanTarget target) {
-        return isStillScannable(player, target, entries(player));
+        return isStillScannable(player, target, entries(player), false);
     }
 
     /**
@@ -225,10 +225,11 @@ public final class ScanningManager {
     public static List<ScanTarget> unscanned(Player player, Collection<ScanTarget> targets) {
         var entries = entries(player);
         return targets.stream().filter(target -> BINDING.get().scanDenial(player, target, null, null) == null
-                && isStillScannable(player, target, entries)).toList();
+                && isStillScannable(player, target, entries, true)).toList();
     }
 
-    private static boolean isStillScannable(Player player, ScanTarget target, List<Holder.Reference<ScanEntry>> entries) {
+    private static boolean isStillScannable(Player player, ScanTarget target, List<Holder.Reference<ScanEntry>> entries,
+                                             boolean applyRules) {
         if (ScanInventories.hasInventory(player, target)) {
             return true;
         }
@@ -238,13 +239,16 @@ public final class ScanningManager {
                 continue;
             }
             ResourceLocation research = subject.research(player, target);
+            if (applyRules && (subject.refusal(player, target) != null
+                    || BINDING.get().scanDenial(player, target, null, research) != null)) continue;
             if (research == null || !knowledge.knows(research) || subject.rescannable(player, target)) {
                 return true;
             }
         }
         for (Holder.Reference<ScanEntry> holder : entries) {
             ScanEntry entry = holder.value();
-            if (entry.matches(player, target) && !knowledge.knows(entry.key())) {
+            if (entry.matches(player, target) && !knowledge.knows(entry.key())
+                    && (!applyRules || BINDING.get().scanDenial(player, target, holder.key(), entry.key()) == null)) {
                 return true;
             }
         }
