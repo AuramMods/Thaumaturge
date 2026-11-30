@@ -2,6 +2,7 @@ package com.leclowndu93150.thaumaturge.client.toast;
 
 import com.leclowndu93150.thaumaturge.TTIds;
 import com.leclowndu93150.thaumaturge.client.render.research.EntryIconRenderer;
+import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.components.toasts.Toast;
@@ -30,6 +31,9 @@ public final class ResearchToast implements Toast {
     private final Component subtitle;
     private final Object icon;
     private final ResourceLocation id;
+    private long elapsedVisibleTime;
+    private long lastRenderTime;
+    private boolean wasVisible;
 
     public ResearchToast(ResourceLocation researchId, Component title, Component subtitle, Object icon) {
         this.id = researchId;
@@ -40,7 +44,27 @@ public final class ResearchToast implements Toast {
 
     @Override
     public Toast.Visibility render(GuiGraphics graphics, ToastComponent manager, long timeVisible) {
-        Font font = manager.getMinecraft().font;
+        Minecraft minecraft = manager.getMinecraft();
+        boolean visible = canShow(minecraft);
+        // Minecraft keeps advancing the toast clock while a screen covers the world.
+        if (visible && wasVisible) {
+            elapsedVisibleTime += Math.max(0L, timeVisible - lastRenderTime);
+        }
+        lastRenderTime = timeVisible;
+        wasVisible = visible;
+        if (visible) {
+            draw(graphics, minecraft.font);
+        }
+        return elapsedVisibleTime >= DURATION_MS * manager.getNotificationDisplayTimeMultiplier()
+                ? Toast.Visibility.HIDE
+                : Toast.Visibility.SHOW;
+    }
+
+    static boolean canShow(Minecraft minecraft) {
+        return minecraft.screen == null && minecraft.getOverlay() == null;
+    }
+
+    private void draw(GuiGraphics graphics, Font font) {
         graphics.blit(
                 HUD, 0, 0, (float) BACKGROUND_U, (float) BACKGROUND_V, BACKGROUND_W, BACKGROUND_H, TEX_SIZE, TEX_SIZE);
         EntryIconRenderer.drawResearchIcon(graphics, ICON_X, ICON_Y, icon, false);
@@ -56,9 +80,6 @@ public final class ResearchToast implements Toast {
         } else {
             graphics.drawString(font, subtitle, TEXT_X, NAME_Y, NAME_COLOR, false);
         }
-        return timeVisible >= DURATION_MS * manager.getNotificationDisplayTimeMultiplier()
-                ? Toast.Visibility.HIDE
-                : Toast.Visibility.SHOW;
     }
 
     @Override
