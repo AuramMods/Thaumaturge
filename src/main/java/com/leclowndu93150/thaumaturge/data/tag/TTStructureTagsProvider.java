@@ -19,6 +19,8 @@ public final class TTStructureTagsProvider extends StructureTagsProvider {
 
     @Override
     protected void addTags(HolderLookup.Provider registries) {
-        tag(TTStructureTags.ON_CULT_MAPS).add(TTStructureBootstrap.ELDRITCH_OBELISK);
+        tag(TTStructureTags.ON_CULT_MAPS)
+                .add(TTStructureBootstrap.ELDRITCH_OBELISK)
+                .add(TTStructureBootstrap.CRIMSON_RITUAL_SITE);
     }
 }

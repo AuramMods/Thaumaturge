@@ -26,6 +26,7 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.BlockGetter;
 import net.minecraft.world.level.LevelAccessor;
 import net.minecraft.world.level.LevelReader;
+import net.minecraft.world.level.biome.Biome;
 import net.minecraft.world.level.block.BaseEntityBlock;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.RenderShape;
@@ -104,7 +105,8 @@ public final class BlockManaPod extends BaseEntityBlock {
     }
 
     public static boolean canGrowAt(LevelReader level, BlockPos pos) {
-        if (!level.getBiome(pos).is(TTBiomeTags.IS_MAGICAL)) {
+        Holder<Biome> biome = level.getBiome(pos);
+        if (!biome.is(TTBiomeTags.IS_MAGICAL) && !biome.is(TTBiomeTags.TWILIGHT_MAGICAL_DECORATIONS)) {
             return false;
         }
         BlockPos support = pos.above();

@@ -9,6 +9,8 @@ import net.minecraft.core.HolderGetter;
 import net.minecraft.core.HolderSet;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.data.worldgen.BootstapContext;
+import net.minecraft.data.worldgen.placement.MiscOverworldPlacements;
+import net.minecraft.data.worldgen.placement.VegetationPlacements;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.tags.BiomeTags;
 import net.minecraft.world.level.biome.Biome;
@@ -31,6 +33,8 @@ public final class TTBiomeModifiers {
     public static final ResourceKey<BiomeModifier> ADD_HILLTOP_STONES = key("add_hilltop_stones");
     public static final ResourceKey<BiomeModifier> ADD_GREATWOOD = key("add_greatwood");
     public static final ResourceKey<BiomeModifier> ADD_GREATWOOD_RARE = key("add_greatwood_rare");
+    public static final ResourceKey<BiomeModifier> ADD_TWILIGHT_MAGICAL_FLORA = key("add_twilight_magical_flora");
+    public static final ResourceKey<BiomeModifier> ADD_TWILIGHT_MAGICAL_BOULDERS = key("add_twilight_magical_boulders");
     public static final ResourceKey<BiomeModifier> ADD_SILVERWOOD = key("add_silverwood");
     public static final ResourceKey<BiomeModifier> ADD_SILVERWOOD_ABUNDANT = key("add_silverwood_abundant");
     public static final ResourceKey<BiomeModifier> ADD_CINDERPEARL = key("add_cinderpearl");
@@ -135,6 +139,23 @@ public final class TTBiomeModifiers {
                         biomes.getOrThrow(TTBiomeTags.HAS_GREATWOOD_RARE),
                         HolderSet.direct(features.getOrThrow(TTPlacedFeatures.GREATWOOD_NATURAL_RARE)),
                         GenerationStep.Decoration.VEGETAL_DECORATION));
+
+        context.register(
+                ADD_TWILIGHT_MAGICAL_FLORA,
+                new ForgeBiomeModifiers.AddFeaturesBiomeModifier(
+                        biomes.getOrThrow(TTBiomeTags.TWILIGHT_MAGICAL_DECORATIONS),
+                        HolderSet.direct(
+                                features.getOrThrow(TTPlacedFeatures.MAGIC_FOREST_FLORA),
+                                features.getOrThrow(TTPlacedFeatures.MANA_PODS),
+                                features.getOrThrow(VegetationPlacements.PATCH_WATERLILY)),
+                        GenerationStep.Decoration.VEGETAL_DECORATION));
+
+        context.register(
+                ADD_TWILIGHT_MAGICAL_BOULDERS,
+                new ForgeBiomeModifiers.AddFeaturesBiomeModifier(
+                        biomes.getOrThrow(TTBiomeTags.TWILIGHT_MAGICAL_DECORATIONS),
+                        HolderSet.direct(features.getOrThrow(MiscOverworldPlacements.FOREST_ROCK)),
+                        GenerationStep.Decoration.LOCAL_MODIFICATIONS));
 
         context.register(
                 ADD_SILVERWOOD,

@@ -8,6 +8,7 @@ import net.minecraft.core.HolderLookup;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.data.PackOutput;
 import net.minecraft.data.tags.TagsProvider;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.tags.BiomeTags;
 import net.minecraft.world.level.biome.Biome;
 import net.minecraft.world.level.biome.Biomes;
@@ -24,6 +25,14 @@ public final class TTBiomeTagsProvider extends TagsProvider<Biome> {
 
     @Override
     protected void addTags(HolderLookup.Provider lookupProvider) {
+        tag(TTBiomeTags.TWILIGHT_MAGICAL_DECORATIONS)
+                .addOptional(twilightBiome("oak_savannah"))
+                .addOptional(twilightBiome("forest"))
+                .addOptional(twilightBiome("firefly_forest"))
+                .addOptional(twilightBiome("spooky_forest"))
+                .addOptional(twilightBiome("dark_forest"))
+                .addOptional(twilightBiome("enchanted_forest"))
+                .addOptional(twilightBiome("dense_forest"));
         tag(TTBiomeTags.HAS_GREATWOOD)
                 .add(Biomes.FOREST)
                 .add(Biomes.FLOWER_FOREST)
@@ -32,6 +41,7 @@ public final class TTBiomeTagsProvider extends TagsProvider<Biome> {
                 .add(Biomes.DARK_FOREST)
                 .add(TTBiomes.MAGICAL_FOREST)
                 .add(TTBiomes.TAINTED_LANDS)
+                .addTag(TTBiomeTags.TWILIGHT_MAGICAL_DECORATIONS)
                 .addOptionalTag(BiomeTags.IS_FOREST)
                 .remove(Biomes.GROVE);
         tag(TTBiomeTags.HAS_GREATWOOD_RARE)
@@ -50,6 +60,9 @@ public final class TTBiomeTagsProvider extends TagsProvider<Biome> {
         tag(TTBiomeTags.HAS_SILVERWOOD)
                 .add(Biomes.FOREST)
                 .add(Biomes.BIRCH_FOREST)
+                .addOptional(twilightBiome("enchanted_forest"))
+                .addOptional(twilightBiome("snowy_forest"))
+                .addOptional(twilightBiome("dense_forest"))
                 .addTag(TTBiomeTags.IS_MAGICAL)
                 .addOptionalTag(Tags.Biomes.IS_MAGICAL)
                 .addOptionalTag(BiomeTags.IS_FOREST)
@@ -78,6 +91,10 @@ public final class TTBiomeTagsProvider extends TagsProvider<Biome> {
                 .add(TTBiomes.TAINTED_LANDS);
         tag(TTBiomeTags.IS_SPOOKY).add(Biomes.DARK_FOREST).add(TTBiomes.EERIE);
         tag(TTBiomeTags.IS_TAINTED).add(TTBiomes.TAINTED_LANDS);
+        tag(TTBiomeTags.HAS_CRIMSON_RITUAL_SITE)
+                .addOptional(twilightBiome("fire_swamp"))
+                .addOptional(twilightBiome("spooky_forest"))
+                .addOptional(twilightBiome("swamp"));
         tag(TTBiomeTags.HAS_ELDRITCH_OBELISK)
                 .add(Biomes.PLAINS)
                 .add(Biomes.SUNFLOWER_PLAINS)
@@ -117,5 +134,9 @@ public final class TTBiomeTagsProvider extends TagsProvider<Biome> {
                 .addOptionalTags(BiomeTags.IS_FOREST, Tags.Biomes.IS_PLAINS, BiomeTags.IS_TAIGA, BiomeTags.IS_SAVANNA)
                 .remove(Biomes.GROVE)
                 .remove(Biomes.SNOWY_PLAINS);
+    }
+
+    private static ResourceLocation twilightBiome(String path) {
+        return ResourceLocation.fromNamespaceAndPath("twilightforest", path);
     }
 }
