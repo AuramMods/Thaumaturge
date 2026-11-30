@@ -1,6 +1,7 @@
 package com.leclowndu93150.thaumaturge.client.effect.manager;
 
 import com.leclowndu93150.thaumaturge.TTIds;
+import com.leclowndu93150.thaumaturge.client.particle.BoltParticle;
 import com.leclowndu93150.thaumaturge.client.particle.EssentiaParticles;
 import com.leclowndu93150.thaumaturge.client.particle.SparkleParticle;
 import com.leclowndu93150.thaumaturge.client.render.WorldRenderPose;
@@ -79,6 +80,7 @@ public final class FXManagerRegistry {
         Camera camera = event.getCamera();
         float partialTick = event.getPartialTick();
         EssentiaStreamManager.INSTANCE.render(pose, camera, partialTick, AFTER_LEVEL_BUFFERS);
+        BeamManager.INSTANCE.renderLightning(pose, camera, partialTick, AFTER_LEVEL_BUFFERS);
         var modelView = RenderSystem.getModelViewStack();
         modelView.pushPose();
         modelView.mulPoseMatrix(pose.last().pose());
@@ -86,6 +88,7 @@ public final class FXManagerRegistry {
         try {
             EssentiaParticles.renderAfterLevel(mc.particleEngine, AFTER_LEVEL_BUFFERS, camera, partialTick);
             SparkleParticle.renderAfterLevel(mc.particleEngine, AFTER_LEVEL_BUFFERS, camera, partialTick);
+            BoltParticle.renderAfterLevel(mc.particleEngine, AFTER_LEVEL_BUFFERS, camera, partialTick);
         } finally {
             modelView.popPose();
             RenderSystem.applyModelViewMatrix();

@@ -88,30 +88,30 @@ public final class BeamManager extends AbstractFXManager<IFXInstance> {
     @Override
     public void renderAll(PoseStack poseStack, Camera camera, float partialTick) {
         if (ARCS.isEmpty() && BOLTS.isEmpty() && BEAMS.isEmpty()) return;
-        Vec3 camPos = camera.getPosition();
-
-        if (!ARCS.isEmpty()) {
-            MultiBufferSource.BufferSource bufSource =
-                    Minecraft.getInstance().renderBuffers().bufferSource();
-            VertexConsumer consumer = IrisCompat.entityEffectBuffers(bufSource).getBuffer(ArcRenderType.RENDER_TYPE);
-            for (ArcInstance arc : ARCS) renderArc(poseStack, consumer, arc, camPos, partialTick);
-            bufSource.endBatch();
+        MultiBufferSource.BufferSource bufSource = Minecraft.getInstance().renderBuffers().bufferSource();
+        if (!IrisCompat.shadersActive()) {
+            renderLightning(poseStack, camera, partialTick, bufSource);
         }
-
-        if (!BOLTS.isEmpty()) {
-            MultiBufferSource.BufferSource bufSource =
-                    Minecraft.getInstance().renderBuffers().bufferSource();
-            VertexConsumer consumer = IrisCompat.entityEffectBuffers(bufSource).getBuffer(BoltRenderType.RENDER_TYPE);
-            for (BoltInstance bolt : BOLTS) renderBolt(poseStack, consumer, bolt, camPos, partialTick);
-            bufSource.endBatch();
-        }
-
         if (!BEAMS.isEmpty()) {
-            MultiBufferSource.BufferSource bufSource =
-                    Minecraft.getInstance().renderBuffers().bufferSource();
+            Vec3 camPos = camera.getPosition();
             MultiBufferSource effectBuffers = IrisCompat.entityEffectBuffers(bufSource);
             for (BeamInstance beam : BEAMS) renderBeam(poseStack, effectBuffers, beam, camPos, partialTick);
             bufSource.endBatch();
+        }
+    }
+
+    void renderLightning(
+            PoseStack poseStack, Camera camera, float partialTick, MultiBufferSource.BufferSource buffers) {
+        Vec3 camPos = camera.getPosition();
+        if (!ARCS.isEmpty()) {
+            VertexConsumer consumer = buffers.getBuffer(ArcRenderType.RENDER_TYPE);
+            for (ArcInstance arc : ARCS) renderArc(poseStack, consumer, arc, camPos, partialTick);
+            buffers.endBatch();
+        }
+        if (!BOLTS.isEmpty()) {
+            VertexConsumer consumer = buffers.getBuffer(BoltRenderType.RENDER_TYPE);
+            for (BoltInstance bolt : BOLTS) renderBolt(poseStack, consumer, bolt, camPos, partialTick);
+            buffers.endBatch();
         }
     }
 

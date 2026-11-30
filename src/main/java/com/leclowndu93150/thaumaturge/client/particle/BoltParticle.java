@@ -1,18 +1,26 @@
 package com.leclowndu93150.thaumaturge.client.particle;
 
 import com.leclowndu93150.thaumaturge.client.particle.support.BoltLineShape;
+import com.leclowndu93150.thaumaturge.client.render.TTRenderTypes;
+import com.leclowndu93150.thaumaturge.compat.Colors.ARGB32;
+import com.leclowndu93150.thaumaturge.compat.iris.IrisCompat;
 import com.leclowndu93150.thaumaturge.content.particle.BoltParticleOptions;
+import com.leclowndu93150.thaumaturge.mixin.client.particle.ParticleEngineAccessor;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import net.minecraft.client.Camera;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.particle.Particle;
+import net.minecraft.client.particle.ParticleEngine;
 import net.minecraft.client.particle.ParticleProvider;
-import com.leclowndu93150.thaumaturge.compat.Colors.ARGB32;
+import net.minecraft.client.particle.ParticleRenderType;
+import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.util.Mth;
 import net.minecraft.world.phys.Vec3;
 import org.joml.Quaternionf;
 
 public final class BoltParticle extends TTParticle {
+    private static final ParticleSheet SHEET = TTParticleSheets.sheet("bolt");
+    private static final ParticleRenderType LAYER = TTParticleLayers.additive(SHEET);
     private static final int FRAME_COUNT = 16;
     private static final int BOLT_LIFETIME = 3;
     private static final float MIN_ALPHA = 0.2F;
@@ -52,6 +60,12 @@ public final class BoltParticle extends TTParticle {
 
     @Override
     public void render(VertexConsumer buffer, Camera camera, float partialTick) {
+        if (!IrisCompat.shadersActive()) {
+            renderBolt(buffer, camera, partialTick);
+        }
+    }
+
+    private void renderBolt(VertexConsumer buffer, Camera camera, float partialTick) {
         if (this.removed || this.shape.isEmpty()) {
             return;
         }
@@ -96,9 +110,22 @@ public final class BoltParticle extends TTParticle {
         return this.beadSize;
     }
 
-    public static final class Provider implements ParticleProvider<BoltParticleOptions> {
-        private static final ParticleSheet SHEET = TTParticleSheets.sheet("bolt");
+    public static void renderAfterLevel(
+            ParticleEngine engine, MultiBufferSource.BufferSource buffers, Camera camera, float partialTick) {
+        // Use the particle engine's existing queue for ticking, limits, and world changes.
+        var particles = ((ParticleEngineAccessor) engine).thaumaturge$particles().get(LAYER);
+        if (particles == null || particles.isEmpty()) return;
+        var type = TTRenderTypes.fxAlphaAdditive(SHEET.texture());
+        VertexConsumer buffer = buffers.getBuffer(type);
+        for (Particle particle : particles) {
+            if (particle instanceof BoltParticle bolt) {
+                bolt.renderBolt(buffer, camera, partialTick);
+            }
+        }
+        buffers.endBatch(type);
+    }
 
+    public static final class Provider implements ParticleProvider<BoltParticleOptions> {
         @Override
         public Particle createParticle(
                 BoltParticleOptions options,
