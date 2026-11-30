@@ -13,6 +13,7 @@ import com.leclowndu93150.thaumaturge.content.taint.flux.PhysicalFluxAuraFloor;
 import com.leclowndu93150.thaumaturge.content.taint.flux.PhysicalFluxOutbreaks;
 import com.leclowndu93150.thaumaturge.network.effect.ClientboundSpawnParticlePayload;
 import com.leclowndu93150.thaumaturge.registry.TTAttachments;
+import com.leclowndu93150.thaumaturge.registry.TTDimensions;
 import com.leclowndu93150.thaumaturge.registry.TTParticles;
 import com.leclowndu93150.thaumaturge.serialization.Codecs;
 import com.leclowndu93150.thaumaturge.testing.AttachmentFixture;
@@ -337,6 +338,39 @@ class AuraCompatibilityTest {
         AuraGenHandler.initializeIfNeeded(level, chunk, partial);
         assertEquals(12.0F, partial.getVis());
         assertEquals(4.0F, partial.getFlux());
+    }
+
+    @Test
+    void twilightForestStartsWithDoubleTheRolledVis() {
+        ChunkPos pos = new ChunkPos(3, -2);
+        AuraData data = new AuraData();
+        LevelChunk chunk = attach(pos, data);
+        when(level.dimension()).thenReturn(TTDimensions.TWILIGHT_FOREST);
+        when(level.getSeed()).thenReturn(37L);
+
+        AuraGenHandler.initializeIfNeeded(level, chunk, data);
+        AuraGenHandler.initializeIfNeeded(level, chunk, data);
+
+        assertEquals(558, data.getBase());
+        assertEquals(558.0F, data.getVis());
+        verify(chunk, times(1)).setUnsaved(true);
+    }
+
+    @Test
+    void twilightForestDoublesStoredVisOnlyOnceAcrossSaveAndReload() {
+        AuraData data = new AuraData((short) 280, 65.0F, 42.0F);
+        LevelChunk chunk = attach(new ChunkPos(3, -2), data);
+        when(level.dimension()).thenReturn(TTDimensions.TWILIGHT_FOREST);
+
+        AuraGenHandler.initializeIfNeeded(level, chunk, data);
+        var saved = Codecs.getOrThrow(AuraData.CODEC.codec().encodeStart(JsonOps.INSTANCE, data));
+        var reloaded = Codecs.getOrThrow(AuraData.CODEC.codec().parse(JsonOps.INSTANCE, saved));
+        AuraGenHandler.initializeIfNeeded(level, chunk, reloaded);
+
+        assertEquals(560, reloaded.getBase());
+        assertEquals(130.0F, reloaded.getVis());
+        assertEquals(42.0F, reloaded.getFlux());
+        verify(chunk, times(1)).setUnsaved(true);
     }
 
     @ParameterizedTest

@@ -80,7 +80,7 @@ public final class AuraHelper {
      *
      * @param level the level
      * @param pos   block position resolving to the chunk
-     * @return base aura, clamped to {@code [0, 500]}; zero when no aura record exists yet
+     * @return base aura, capped at 500 or 1000 in Twilight Forest, or zero when no aura record exists yet
      */
     public static int getAuraBase(Level level, BlockPos pos) {
         return bindingOrThrow().getAuraBase(level, pos);

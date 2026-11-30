@@ -3,6 +3,7 @@ package com.leclowndu93150.thaumaturge.registry;
 import com.leclowndu93150.thaumaturge.TTIds;
 import com.leclowndu93150.thaumaturge.content.world.objects.ConfigNodeSpawnFilter;
 import com.leclowndu93150.thaumaturge.content.world.objects.ConfigRarityFilter;
+import com.leclowndu93150.thaumaturge.content.world.objects.DimensionPlacementFilter;
 import com.leclowndu93150.thaumaturge.content.world.objects.MagicalCaveFloorPlacement;
 import com.leclowndu93150.thaumaturge.content.world.objects.SurfaceBiomeSearch;
 import net.minecraft.core.registries.Registries;
@@ -27,6 +28,8 @@ public final class TTPlacementModifiers {
     public static final RegistryObject<PlacementModifierType<SurfaceBiomeSearch>>
             SURFACE_BIOME_SEARCH =
                     PLACEMENT_MODIFIERS.register("surface_biome_search", () -> SurfaceBiomeSearch.CODEC::codec);
+    public static final RegistryObject<PlacementModifierType<DimensionPlacementFilter>> DIMENSION_FILTER =
+            PLACEMENT_MODIFIERS.register("dimension_filter", () -> DimensionPlacementFilter.CODEC::codec);
 
     private TTPlacementModifiers() {}
 

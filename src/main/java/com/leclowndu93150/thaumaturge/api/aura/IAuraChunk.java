@@ -15,7 +15,7 @@ public interface IAuraChunk {
     /**
      * Returns the chunk's maximum aura, sampled at generation time from biome modifiers.
      *
-     * @return base aura, clamped to {@code [0, 500]}
+     * @return base aura, capped at 500 or 1000 in Twilight Forest
      */
     short getBase();
 

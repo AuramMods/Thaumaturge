@@ -19,7 +19,8 @@ public final class AuraData implements IAuraChunk {
                     Codecs.optionalFieldOf(Codec.FLOAT, "vis", 0.0F).forGetter(AuraData::getVis),
                     Codecs.optionalFieldOf(Codec.FLOAT, "flux", 0.0F).forGetter(AuraData::getFlux),
                     Codecs.optionalFieldOf(Codec.BOOL, "initialized", false).forGetter(AuraData::isInitialized),
-                    Codecs.optionalFieldOf(Codec.INT, "rift_pressure_seconds", 0).forGetter(data -> data.riftPressureSeconds))
+                    Codecs.optionalFieldOf(Codec.INT, "rift_pressure_seconds", 0).forGetter(data -> data.riftPressureSeconds),
+                    Codecs.optionalFieldOf(Codec.BOOL, "twilight_vis_doubled", false).forGetter(data -> data.twilightVisDoubled))
             .apply(instance, AuraData::new));
 
     public static final StreamCodec<RegistryFriendlyByteBuf, AuraData> STREAM_CODEC = StreamCodec.composite(
@@ -53,6 +54,7 @@ public final class AuraData implements IAuraChunk {
     private short base;
     private boolean initialized;
     private int riftPressureSeconds;
+    private boolean twilightVisDoubled;
     private ChunkPos chunkPos = new ChunkPos(0, 0);
 
     public AuraData() {
@@ -64,15 +66,16 @@ public final class AuraData implements IAuraChunk {
     }
 
     private AuraData(short base, float vis, float flux, boolean initialized) {
-        this(base, vis, flux, initialized, 0);
+        this(base, vis, flux, initialized, 0, false);
     }
 
-    private AuraData(short base, float vis, float flux, boolean initialized, int riftPressureSeconds) {
+    private AuraData(short base, float vis, float flux, boolean initialized, int riftPressureSeconds, boolean twilightVisDoubled) {
         this.base = base;
         store(VIS_SLOT, vis);
         store(FLUX_SLOT, flux);
         this.initialized = initialized || base != 0;
         this.riftPressureSeconds = Mth.clamp(riftPressureSeconds, 0, RIFT_BUILDUP_SECONDS);
+        this.twilightVisDoubled = twilightVisDoubled;
     }
 
     private static float clampPool(float value) {
@@ -95,6 +98,14 @@ public final class AuraData implements IAuraChunk {
     public void setBase(short newBase) {
         initialized = true;
         base = newBase;
+    }
+
+    boolean doubleTwilightVis() {
+        if (twilightVisDoubled) return false;
+        base = (short) (base * 2);
+        setVis(getVis() * 2);
+        twilightVisDoubled = true;
+        return true;
     }
 
     @Override

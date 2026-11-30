@@ -20,6 +20,7 @@ import com.leclowndu93150.thaumaturge.content.world.tree.silverwood.ScatteredFlo
 import com.leclowndu93150.thaumaturge.content.world.tree.silverwood.SilverwoodTrunkPlacer;
 import com.leclowndu93150.thaumaturge.registry.TTBlockTags;
 import com.leclowndu93150.thaumaturge.registry.TTBlocks;
+import com.leclowndu93150.thaumaturge.registry.TTDimensions;
 import com.leclowndu93150.thaumaturge.registry.TTFeatures;
 import java.util.ArrayList;
 import java.util.List;
@@ -545,7 +546,7 @@ public final class TTConfiguredFeatures {
                 new ConfiguredFeature<>(
                         TTFeatures.DIMENSIONAL_CRYSTALS.get(),
                         new DimensionalCrystalFeature.Config(Map.of(
-                                dimension("twilightforest", "twilight_forest"), crystalClusters(crystals, 2),
+                                TTDimensions.TWILIGHT_FOREST, crystalClusters(crystals, 4),
                                 dimension("atum", "atum"), crystalClusters(List.of(aer, ignis), 1),
                                 Level.END, crystalClusters(List.of(ordo, vitium), 1),
                                 dimension("midnight", "the_midnight"), crystalClusters(List.of(vitium, perditio), 1),

@@ -7,6 +7,7 @@ import com.leclowndu93150.thaumaturge.api.aura.BiomeAuraModifier;
 import com.leclowndu93150.thaumaturge.config.ThaumaturgeCommonConfig;
 import com.leclowndu93150.thaumaturge.registry.TTBiomeTags;
 import com.leclowndu93150.thaumaturge.registry.TTDataMaps;
+import com.leclowndu93150.thaumaturge.registry.TTDimensions;
 import java.util.Random;
 import net.minecraft.core.Holder;
 import net.minecraft.core.QuartPos;
@@ -45,7 +46,11 @@ public final class AuraGenHandler {
     }
 
     static void initializeIfNeeded(ServerLevel level, LevelChunk chunk, AuraData data) {
+        boolean twilightForest = TTDimensions.TWILIGHT_FOREST.equals(level.dimension());
         if (data.isInitialized()) {
+            if (twilightForest && data.doubleTwilightVis()) {
+                chunk.setUnsaved(true);
+            }
             return;
         }
         ChunkPos pos = chunk.getPos();
@@ -53,9 +58,12 @@ public final class AuraGenHandler {
         Holder<Biome> centre = biomeAtCentre(level, pos);
         short base = rollBase(level, pos, centre);
         data.setBase(base);
+        if (twilightForest) {
+            data.doubleTwilightVis();
+        }
         data.setChunkPos(pos);
         if (pristine) {
-            data.setVis(base);
+            data.setVis(data.getBase());
             if (centre.is(TTBiomeTags.IS_TAINTED)) {
                 data.setFlux(base
                         * ThaumaturgeCommonConfig.TAINTED_LANDS_STARTING_FLUX

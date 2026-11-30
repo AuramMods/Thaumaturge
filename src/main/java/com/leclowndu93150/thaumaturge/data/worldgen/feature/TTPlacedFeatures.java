@@ -3,11 +3,15 @@ package com.leclowndu93150.thaumaturge.data.worldgen.feature;
 import com.leclowndu93150.thaumaturge.TTIds;
 import com.leclowndu93150.thaumaturge.content.world.objects.ConfigNodeSpawnFilter;
 import com.leclowndu93150.thaumaturge.content.world.objects.ConfigRarityFilter;
+import com.leclowndu93150.thaumaturge.content.world.objects.DimensionPlacementFilter;
 import com.leclowndu93150.thaumaturge.content.world.objects.MagicalCaveFloorPlacement;
 import com.leclowndu93150.thaumaturge.content.world.objects.SurfaceBiomeSearch;
 import com.leclowndu93150.thaumaturge.registry.TTBlocks;
+import com.leclowndu93150.thaumaturge.registry.TTDimensions;
+import java.util.ArrayList;
 import java.util.List;
 import net.minecraft.core.Direction;
+import net.minecraft.core.Holder;
 import net.minecraft.core.HolderGetter;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.data.worldgen.BootstapContext;
@@ -391,36 +395,25 @@ public final class TTPlacedFeatures {
                                 HeightmapPlacement.onHeightmap(Heightmap.Types.WORLD_SURFACE_WG),
                                         BiomeFilter.biome())));
 
-        context.register(
+        registerOre(
+                context,
                 ORE_CINNABAR,
-                new PlacedFeature(
-                        configured.getOrThrow(TTConfiguredFeatures.ORE_CINNABAR),
-                        List.of(
-                                CountPlacement.of(ORE_CINNABAR_COUNT),
-                                InSquarePlacement.spread(),
-                                HeightRangePlacement.uniform(
-                                        VerticalAnchor.bottom(), VerticalAnchor.absolute(CINNABAR_MAX_Y)),
-                                BiomeFilter.biome())));
-        context.register(
+                configured.getOrThrow(TTConfiguredFeatures.ORE_CINNABAR),
+                ORE_CINNABAR_COUNT,
+                HeightRangePlacement.uniform(VerticalAnchor.bottom(), VerticalAnchor.absolute(CINNABAR_MAX_Y)));
+        registerOre(
+                context,
                 ORE_QUARTZ,
-                new PlacedFeature(
-                        configured.getOrThrow(TTConfiguredFeatures.ORE_QUARTZ),
-                        List.of(
-                                CountPlacement.of(ORE_QUARTZ_COUNT),
-                                InSquarePlacement.spread(),
-                                HeightRangePlacement.uniform(
-                                        VerticalAnchor.bottom(), VerticalAnchor.absolute(QUARTZ_MAX_Y)),
-                                BiomeFilter.biome())));
-        context.register(
+                configured.getOrThrow(TTConfiguredFeatures.ORE_QUARTZ),
+                ORE_QUARTZ_COUNT,
+                HeightRangePlacement.uniform(VerticalAnchor.bottom(), VerticalAnchor.absolute(QUARTZ_MAX_Y)));
+        registerOre(
+                context,
                 ORE_AMBER,
-                new PlacedFeature(
-                        configured.getOrThrow(TTConfiguredFeatures.ORE_AMBER),
-                        List.of(
-                                CountPlacement.of(ORE_AMBER_COUNT),
-                                InSquarePlacement.spread(),
-                                PlacementUtils.HEIGHTMAP,
-                                RandomOffsetPlacement.vertical(UniformInt.of(-AMBER_MAX_DEPTH_BELOW_SURFACE, 0)),
-                                BiomeFilter.biome())));
+                configured.getOrThrow(TTConfiguredFeatures.ORE_AMBER),
+                ORE_AMBER_COUNT,
+                PlacementUtils.HEIGHTMAP,
+                RandomOffsetPlacement.vertical(UniformInt.of(-AMBER_MAX_DEPTH_BELOW_SURFACE, 0)));
 
         context.register(
                 CINDERPEARL,
@@ -436,5 +429,24 @@ public final class TTPlacedFeatures {
                                         UniformInt.of(-CINDERPEARL_XZ_SPREAD, CINDERPEARL_XZ_SPREAD),
                                         UniformInt.of(-CINDERPEARL_Y_SPREAD, CINDERPEARL_Y_SPREAD)),
                                 BlockPredicateFilter.forPredicate(BlockPredicate.ONLY_IN_AIR_PREDICATE))));
+    }
+
+    private static void registerOre(
+            BootstapContext<PlacedFeature> context,
+            ResourceKey<PlacedFeature> baseKey,
+            Holder<ConfiguredFeature<?, ?>> feature,
+            int count,
+            PlacementModifier... heights) {
+        var placement = new ArrayList<PlacementModifier>();
+        placement.add(CountPlacement.of(count));
+        placement.add(InSquarePlacement.spread());
+        placement.addAll(List.of(heights));
+        placement.add(BiomeFilter.biome());
+        context.register(baseKey, new PlacedFeature(feature, List.copyOf(placement)));
+
+        placement.set(0, CountPlacement.of(count * 2));
+        placement.add(0, new DimensionPlacementFilter(TTDimensions.TWILIGHT_FOREST));
+        context.register(
+                key("twilight_" + baseKey.location().getPath()), new PlacedFeature(feature, List.copyOf(placement)));
     }
 }

@@ -1,0 +1,10 @@
+{
+  "type": "forge:add_features",
+  "biomes": { "type": "forge:any" },
+  "features": [
+    "thaumaturge:twilight_ore_cinnabar",
+    "thaumaturge:twilight_ore_quartz",
+    "thaumaturge:twilight_ore_amber"
+  ],
+  "step": "underground_ores"
+}
