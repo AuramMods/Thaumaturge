@@ -97,6 +97,7 @@
     "network.PacketDecoderRegistryContextMixin",
     "network.ConnectionRegistryContextMixin",
     "network.PacketEncoderRegistryContextMixin",
+    "network.ForgeRecipePacketRegistryContextMixin",
     "resources.RegistryOpsAccessor",
     "world.effect.MobEffectInstanceMixin",
     "world.effect.AbsorptionMobEffectMixin",

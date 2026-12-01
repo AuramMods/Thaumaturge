@@ -10,6 +10,7 @@ import com.leclowndu93150.thaumaturge.serialization.stream.StreamCodec;
 import com.mojang.serialization.JsonOps;
 import com.mojang.serialization.MapCodec;
 import net.minecraft.core.HolderLookup;
+import net.minecraft.core.RegistryAccess;
 import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.resources.RegistryOps;
 import net.minecraft.resources.ResourceLocation;
@@ -70,7 +71,9 @@ public final class SimpleRecipeSerializer<T extends Recipe<?> & IdentifiedRecipe
     }
 
     private static RegistryFriendlyByteBuf contextual(FriendlyByteBuf source, HolderLookup.Provider owner) {
-        return source instanceof RegistryFriendlyByteBuf registry ? registry
-                : new RegistryFriendlyByteBuf(source, owner != null ? owner : RegistryContext.resolve(null));
+        if (source instanceof RegistryFriendlyByteBuf registry) return registry;
+        // Startup can parse a recipe before the dedicated server owns its runtime registries.
+        var registries = owner == null || owner == RegistryAccess.EMPTY ? RegistryContext.resolve(null) : owner;
+        return new RegistryFriendlyByteBuf(source, registries);
     }
 }
