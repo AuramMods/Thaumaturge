@@ -20,6 +20,7 @@ import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.chunk.LevelChunk;
+import net.minecraft.world.phys.Vec3;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod.EventBusSubscriber;
 import net.minecraftforge.event.level.ChunkEvent;
@@ -122,7 +123,8 @@ public final class DustTriggerTickHandler {
                 level.addFreshEntity(drop);
             }
         }
-        Effects.bamf(level, pos).withSound().fancy().send();
+        Vec3 burst = resultState == null ? Vec3.atCenterOf(pos) : Vec3.atTopCenterOf(pos).add(0.0, 0.05, 0.0);
+        Effects.bamf(level, burst).withSound().fancy().send();
         DustTriggerSwapQueue.clearBlocked(level, pos);
     }
 }

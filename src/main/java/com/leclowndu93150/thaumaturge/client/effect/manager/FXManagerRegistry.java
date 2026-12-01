@@ -3,7 +3,7 @@ package com.leclowndu93150.thaumaturge.client.effect.manager;
 import com.leclowndu93150.thaumaturge.TTIds;
 import com.leclowndu93150.thaumaturge.client.particle.BoltParticle;
 import com.leclowndu93150.thaumaturge.client.particle.EssentiaParticles;
-import com.leclowndu93150.thaumaturge.client.particle.SparkleParticle;
+import com.leclowndu93150.thaumaturge.client.particle.TransformationParticles;
 import com.leclowndu93150.thaumaturge.client.render.WorldRenderPose;
 import com.leclowndu93150.thaumaturge.compat.auram.AuramVisualSources;
 import com.leclowndu93150.thaumaturge.compat.iris.IrisCompat;
@@ -87,7 +87,7 @@ public final class FXManagerRegistry {
         RenderSystem.applyModelViewMatrix();
         try {
             EssentiaParticles.renderAfterLevel(mc.particleEngine, AFTER_LEVEL_BUFFERS, camera, partialTick);
-            SparkleParticle.renderAfterLevel(mc.particleEngine, AFTER_LEVEL_BUFFERS, camera, partialTick);
+            TransformationParticles.renderAfterLevel(mc.particleEngine, AFTER_LEVEL_BUFFERS, camera, partialTick);
             BoltParticle.renderAfterLevel(mc.particleEngine, AFTER_LEVEL_BUFFERS, camera, partialTick);
         } finally {
             modelView.popPose();

@@ -26,6 +26,7 @@ public final class TTShaders {
     private static ShaderInstance occludingEffect;
     private static ShaderInstance fx;
     private static ShaderInstance fxAlphaTest;
+    private static ShaderInstance fxUnlit;
     private static ShaderInstance portal;
     private static ShaderInstance voidStream;
     private static ShaderInstance wardAdd;
@@ -49,7 +50,7 @@ public final class TTShaders {
      * core shaders while a shader pack is active; the Iris compatibility mixin selectively opts these back in.
      */
     public static boolean isIrisAllowedCustomEffectShader(ShaderInstance shader) {
-        return shader != null && (shader == ender || shader == occludingEffect || shader == portal);
+        return shader != null && (shader == ender || shader == occludingEffect || shader == portal || shader == fxUnlit);
     }
 
     public static ShaderInstance fx() {
@@ -58,6 +59,10 @@ public final class TTShaders {
 
     public static ShaderInstance fxAlphaTest() {
         return IrisCompat.overridesShaders() ? IrisCompat.particleTranslucentShader() : fxAlphaTest;
+    }
+
+    public static ShaderInstance fxUnlit() {
+        return fxUnlit;
     }
 
     public static ShaderInstance portal() {
@@ -83,6 +88,7 @@ public final class TTShaders {
                 shader -> entityFlat = shader);
         event.registerShader(particleShader(event, "tt_fx"), shader -> fx = shader);
         event.registerShader(particleShader(event, "tt_fx_alpha_test"), shader -> fxAlphaTest = shader);
+        event.registerShader(particleShader(event, "tt_fx_unlit"), shader -> fxUnlit = shader);
         event.registerShader(
                 new ShaderInstance(
                         event.getResourceProvider(), TTIds.rl("tt_occluding_effect"), DefaultVertexFormat.NEW_ENTITY),

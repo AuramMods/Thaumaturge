@@ -1,5 +1,8 @@
 package com.leclowndu93150.thaumaturge.client.particle;
 
+import com.leclowndu93150.thaumaturge.compat.iris.IrisCompat;
+import com.mojang.blaze3d.vertex.VertexConsumer;
+import net.minecraft.client.Camera;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.particle.ParticleRenderType;
 import net.minecraft.client.renderer.texture.TextureAtlasSprite;
@@ -164,5 +167,16 @@ public abstract class TTParticle extends TTQuadParticle {
     @Override
     public ParticleRenderType getRenderType() {
         return this.sheet != null ? TTParticleLayers.additive(this.sheet) : ParticleRenderType.TERRAIN_SHEET;
+    }
+
+    @Override
+    public void render(VertexConsumer buffer, Camera camera, float partialTick) {
+        if (this.sheet == null || !TransformationParticles.rendersAfterLevel(this.sheet) || !IrisCompat.shadersActive()) {
+            super.render(buffer, camera, partialTick);
+        }
+    }
+
+    final void renderAfterLevel(VertexConsumer buffer, Camera camera, float partialTick) {
+        super.render(buffer, camera, partialTick);
     }
 }

@@ -34,6 +34,8 @@ public final class TTRenderTypes {
             new RenderStateShard.ShaderStateShard(TTShaders::fx);
     private static final RenderStateShard.ShaderStateShard PARTICLE_ALPHA_TEST_SHADER =
             new RenderStateShard.ShaderStateShard(TTShaders::fxAlphaTest);
+    private static final RenderStateShard.ShaderStateShard UNLIT_PARTICLE_SHADER =
+            new RenderStateShard.ShaderStateShard(TTShaders::fxUnlit);
     private static final RenderStateShard.ShaderStateShard POSITION_TEX_COLOR_SHADER =
             new RenderStateShard.ShaderStateShard(GameRenderer::getPositionTexColorShader);
     private static final RenderStateShard.ShaderStateShard OCCLUDING_EFFECT_SHADER =
@@ -130,6 +132,10 @@ public final class TTRenderTypes {
             RenderStateShard.LEQUAL_DEPTH_TEST,
             RenderStateShard.COLOR_DEPTH_WRITE,
             false));
+    private static final Function<ResourceLocation, RenderType> UNLIT_ADDITIVE_PARTICLE = Util.memoize(
+            texture -> unlitParticle("tt_unlit_additive_particle", texture, RenderStateShard.LIGHTNING_TRANSPARENCY));
+    private static final Function<ResourceLocation, RenderType> UNLIT_TRANSLUCENT_PARTICLE = Util.memoize(
+            texture -> unlitParticle("tt_unlit_translucent_particle", texture, RenderStateShard.TRANSLUCENT_TRANSPARENCY));
 
     private static final Function<ResourceLocation, RenderType> ADDITIVE_TEXTURED = Util.memoize(texture -> textured(
             "tt_additive_textured",
@@ -286,6 +292,10 @@ public final class TTRenderTypes {
         return FX_TRANSLUCENT_DEPTH.apply(texture);
     }
 
+    public static RenderType unlitParticle(ResourceLocation texture, boolean additive) {
+        return (additive ? UNLIT_ADDITIVE_PARTICLE : UNLIT_TRANSLUCENT_PARTICLE).apply(texture);
+    }
+
     public static RenderType additiveTextured(ResourceLocation texture) {
         return ADDITIVE_TEXTURED.apply(texture);
     }
@@ -365,6 +375,25 @@ public final class TTRenderTypes {
                         .setCullState(RenderStateShard.NO_CULL)
                         .setLightmapState(RenderStateShard.LIGHTMAP)
                         .setLayeringState(FX_ALPHA_TEST)
+                        .createCompositeState(false));
+    }
+
+    private static RenderType unlitParticle(
+            String name, ResourceLocation texture, RenderStateShard.TransparencyStateShard transparency) {
+        return RenderType.create(
+                name,
+                DefaultVertexFormat.PARTICLE,
+                VertexFormat.Mode.QUADS,
+                BUFFER,
+                false,
+                false,
+                RenderType.CompositeState.builder()
+                        .setShaderState(UNLIT_PARTICLE_SHADER)
+                        .setTextureState(new RenderStateShard.TextureStateShard(texture, false, false))
+                        .setTransparencyState(transparency)
+                        .setDepthTestState(RenderStateShard.LEQUAL_DEPTH_TEST)
+                        .setWriteMaskState(RenderStateShard.COLOR_WRITE)
+                        .setCullState(RenderStateShard.NO_CULL)
                         .createCompositeState(false));
     }
 
