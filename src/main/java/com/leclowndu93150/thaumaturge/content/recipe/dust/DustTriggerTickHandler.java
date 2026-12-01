@@ -123,7 +123,7 @@ public final class DustTriggerTickHandler {
                 level.addFreshEntity(drop);
             }
         }
-        Vec3 burst = resultState == null ? Vec3.atCenterOf(pos) : Vec3.atTopCenterOf(pos).add(0.0, 0.05, 0.0);
+        Vec3 burst = resultState == null ? Vec3.atCenterOf(pos) : Vec3.atBottomCenterOf(pos.above()).add(0.0, 0.05, 0.0);
         Effects.bamf(level, burst).withSound().fancy().send();
         DustTriggerSwapQueue.clearBlocked(level, pos);
     }
