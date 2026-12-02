@@ -100,10 +100,12 @@ public final class AuraData implements IAuraChunk {
         base = newBase;
     }
 
-    boolean doubleTwilightVis() {
+    boolean applyTwilightVisMultiplier(boolean scaleStoredVis) {
         if (twilightVisDoubled) return false;
         base = (short) (base * 2);
-        setVis(getVis() * 2);
+        if (scaleStoredVis) {
+            setVis(getVis() * 2);
+        }
         twilightVisDoubled = true;
         return true;
     }

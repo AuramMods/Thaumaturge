@@ -83,7 +83,9 @@ public final class AuraTickHandler {
     private static void balanceChunk(
             ServerLevel level, LevelChunk chunk, ChunkPos pos, MoonProfile profile, RandomSource random) {
         AuraData data = AttachmentData.get(chunk, TTAttachments.AURA);
-        AuraGenHandler.initializeIfNeeded(level, chunk, data);
+        if (!AuraGenHandler.initializeIfNeeded(level, chunk, data)) {
+            return;
+        }
         PhysicalFluxOutbreaks.tryOutbreak(level, chunk, random);
         data.setChunkPos(pos);
         if (data.getBase() == 0) {

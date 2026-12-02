@@ -19,6 +19,7 @@
     "sable.SablePlotChunkSyncMixin",
     "sable.SableTrackingChunkSyncMixin",
     "sable.api.SubLevelAssemblyHelperMixin",
+    "server.level.ServerChunkCacheInvoker",
     "server.network.ServerGamePacketListenerImplAccessor",
     "server.network.ServerHoverFlightMixin",
     "world.entity.ExperienceOrbAccessor",

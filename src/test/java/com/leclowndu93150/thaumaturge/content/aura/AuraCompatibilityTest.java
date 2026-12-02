@@ -11,12 +11,14 @@ import com.leclowndu93150.thaumaturge.api.transaction.Transaction;
 import com.leclowndu93150.thaumaturge.content.aura.pressure.FluxPressureEvents;
 import com.leclowndu93150.thaumaturge.content.taint.flux.PhysicalFluxAuraFloor;
 import com.leclowndu93150.thaumaturge.content.taint.flux.PhysicalFluxOutbreaks;
+import com.leclowndu93150.thaumaturge.mixin.server.level.ServerChunkCacheInvoker;
 import com.leclowndu93150.thaumaturge.network.effect.ClientboundSpawnParticlePayload;
 import com.leclowndu93150.thaumaturge.registry.TTAttachments;
 import com.leclowndu93150.thaumaturge.registry.TTDimensions;
 import com.leclowndu93150.thaumaturge.registry.TTParticles;
 import com.leclowndu93150.thaumaturge.serialization.Codecs;
 import com.leclowndu93150.thaumaturge.testing.AttachmentFixture;
+import com.mojang.datafixers.util.Either;
 import com.mojang.serialization.JsonOps;
 import com.mojang.serialization.Lifecycle;
 import io.netty.buffer.Unpooled;
@@ -24,13 +26,16 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.concurrent.CompletableFuture;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Holder;
 import net.minecraft.core.MappedRegistry;
 import net.minecraft.core.QuartPos;
 import net.minecraft.core.Registry;
 import net.minecraft.core.RegistryAccess;
 import net.minecraft.core.registries.Registries;
 import com.leclowndu93150.thaumaturge.serialization.stream.RegistryFriendlyByteBuf;
+import net.minecraft.server.level.ChunkHolder;
 import net.minecraft.server.level.ServerChunkCache;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.util.RandomSource;
@@ -39,6 +44,8 @@ import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.biome.Biome;
 import net.minecraft.world.level.biome.Biomes;
+import net.minecraft.world.level.chunk.ChunkAccess;
+import net.minecraft.world.level.chunk.ChunkStatus;
 import net.minecraft.world.level.chunk.LevelChunk;
 import net.minecraftforge.event.TickEvent;
 import net.minecraftforge.event.TickEvent.LevelTickEvent;
@@ -55,6 +62,7 @@ import org.mockito.MockedStatic;
 class AuraCompatibilityTest {
     private ServerLevel level;
     private ServerChunkCache chunkSource;
+    private Holder<Biome> plains;
     private RandomSource random;
     private final Map<ChunkPos, LevelChunk> chunks = new HashMap<>();
 
@@ -62,7 +70,7 @@ class AuraCompatibilityTest {
     void setUp() {
         AuraManager.resetSession();
         level = mock(ServerLevel.class, RETURNS_DEEP_STUBS);
-        chunkSource = mock(ServerChunkCache.class);
+        chunkSource = mock(ServerChunkCache.class, withSettings().extraInterfaces(ServerChunkCacheInvoker.class));
         random = mock(RandomSource.class);
         when(level.dimension()).thenReturn(Level.OVERWORLD);
         when(level.getChunkSource()).thenReturn(chunkSource);
@@ -72,8 +80,8 @@ class AuraCompatibilityTest {
                 .thenAnswer(call -> chunks.get(new ChunkPos(call.getArgument(0), call.getArgument(1))));
         MappedRegistry<Biome> biomes = new MappedRegistry<>(Registries.BIOME, Lifecycle.stable());
         Registry.register(biomes, Biomes.PLAINS, mock(Biome.class));
-        when(level.getBiome(any(BlockPos.class))).thenReturn(biomes.getHolderOrThrow(Biomes.PLAINS));
-        when(level.getNoiseBiome(anyInt(), anyInt(), anyInt())).thenReturn(biomes.getHolderOrThrow(Biomes.PLAINS));
+        plains = biomes.getHolderOrThrow(Biomes.PLAINS);
+        when(level.getBiome(any(BlockPos.class))).thenReturn(plains);
     }
 
     @AfterEach
@@ -84,9 +92,32 @@ class AuraCompatibilityTest {
     private LevelChunk attach(ChunkPos pos, AuraData data) {
         LevelChunk chunk = mock(LevelChunk.class);
         when(chunk.getPos()).thenReturn(pos);
+        when(chunk.getNoiseBiome(anyInt(), anyInt(), anyInt())).thenReturn(plains);
         AttachmentFixture.attach(chunk, level::registryAccess).set(TTAttachments.AURA, data);
         chunks.put(pos, chunk);
         return chunk;
+    }
+
+    private ChunkHolder biomeHolder(
+            ChunkPos pos, CompletableFuture<Either<ChunkAccess, ChunkHolder.ChunkLoadingFailure>> future) {
+        ChunkHolder holder = mock(ChunkHolder.class);
+        when(holder.getFutureIfPresent(ChunkStatus.FULL)).thenReturn(ChunkHolder.UNLOADED_CHUNK_FUTURE);
+        when(holder.getFutureIfPresent(ChunkStatus.BIOMES)).thenReturn(future);
+        when(((ServerChunkCacheInvoker) chunkSource).thaumaturge$getVisibleChunkIfPresent(pos.toLong()))
+                .thenReturn(holder);
+        return holder;
+    }
+
+    private List<LevelChunk> attachBiomeNeighbours(ChunkPos centre) {
+        return List.of(new ChunkPos(centre.x + 1, centre.z), new ChunkPos(centre.x - 1, centre.z),
+                        new ChunkPos(centre.x, centre.z + 1), new ChunkPos(centre.x, centre.z - 1))
+                .stream()
+                .map(pos -> {
+                    LevelChunk chunk = attach(pos, new AuraData());
+                    biomeHolder(pos, CompletableFuture.completedFuture(Either.left(chunk)));
+                    return chunk;
+                })
+                .toList();
     }
 
     private void tick(float convertedFlux) {
@@ -303,36 +334,18 @@ class AuraCompatibilityTest {
         ChunkPos pos = new ChunkPos(chunkX, chunkZ);
         AuraData data = new AuraData();
         LevelChunk chunk = attach(pos, data);
+        List<LevelChunk> neighbours = attachBiomeNeighbours(pos);
         when(level.getSeed()).thenReturn(37L);
-        AuraGenHandler.initializeIfNeeded(level, chunk, data);
+        assertTrue(AuraGenHandler.initializeIfNeeded(level, chunk, data));
         assertEquals(expectedBase, data.getBase());
         assertEquals(data.getBase(), data.getVis());
         assertEquals(pos, data.getChunkPos());
-        ArgumentCaptor<Integer> probeCaptor = ArgumentCaptor.forClass(Integer.class);
-        verify(level, times(5)).getNoiseBiome(probeCaptor.capture(), probeCaptor.capture(), probeCaptor.capture());
-        int centreX = QuartPos.fromBlock(pos.getMiddleBlockX());
-        int centreY = QuartPos.fromBlock(50);
-        int centreZ = QuartPos.fromBlock(pos.getMiddleBlockZ());
-        assertEquals(
-                List.of(
-                        centreX,
-                        centreY,
-                        centreZ,
-                        QuartPos.fromBlock(new ChunkPos(chunkX + 1, chunkZ).getMiddleBlockX()),
-                        centreY,
-                        centreZ,
-                        QuartPos.fromBlock(new ChunkPos(chunkX - 1, chunkZ).getMiddleBlockX()),
-                        centreY,
-                        centreZ,
-                        centreX,
-                        centreY,
-                        QuartPos.fromBlock(new ChunkPos(chunkX, chunkZ + 1).getMiddleBlockZ()),
-                        centreX,
-                        centreY,
-                        QuartPos.fromBlock(new ChunkPos(chunkX, chunkZ - 1).getMiddleBlockZ())),
-                probeCaptor.getAllValues());
-        AuraGenHandler.initializeIfNeeded(level, chunk, data);
-        verify(level, times(5)).getNoiseBiome(anyInt(), anyInt(), anyInt());
+        assertTrue(AuraGenHandler.initializeIfNeeded(level, chunk, data));
+        verifyBiomeSample(chunk, pos);
+        for (LevelChunk neighbour : neighbours) {
+            verifyBiomeSample(neighbour, neighbour.getPos());
+        }
+        verify(level, never()).getNoiseBiome(anyInt(), anyInt(), anyInt());
         verify(chunk, times(1)).setUnsaved(true);
         AuraData partial = new AuraData((short) 0, 12, 4);
         AuraGenHandler.initializeIfNeeded(level, chunk, partial);
@@ -340,11 +353,49 @@ class AuraCompatibilityTest {
         assertEquals(4.0F, partial.getFlux());
     }
 
+    private static void verifyBiomeSample(LevelChunk chunk, ChunkPos pos) {
+        verify(chunk).getNoiseBiome(QuartPos.fromBlock(pos.getMiddleBlockX()),
+                QuartPos.fromBlock(50), QuartPos.fromBlock(pos.getMiddleBlockZ()));
+    }
+
+    @Test
+    void auraTickRetriesPendingBiomeWithoutChangingStoredPools() {
+        ChunkPos pos = new ChunkPos(3, -2);
+        AuraData data = new AuraData((short) 0, 12.0F, 4.0F);
+        LevelChunk chunk = attach(pos, data);
+        AuraManager.onChunkLoaded(level, pos);
+        when(level.getSeed()).thenReturn(37L);
+        when(level.getMoonPhase()).thenReturn(4);
+        tick(0);
+        assertFalse(data.isInitialized(), "a missing holder leaves the aura pending");
+
+        List<LevelChunk> neighbours = attachBiomeNeighbours(pos);
+        var future = new CompletableFuture<Either<ChunkAccess, ChunkHolder.ChunkLoadingFailure>>();
+        biomeHolder(neighbours.get(0).getPos(), future);
+        tick(0);
+        assertFalse(future.isDone());
+        assertFalse(data.isInitialized());
+        assertEquals(12.0F, data.getVis());
+        assertEquals(4.0F, data.getFlux());
+        verify(chunk, never()).setUnsaved(anyBoolean());
+        verify(chunkSource, never()).getChunk(anyInt(), anyInt(), any(), anyBoolean());
+        verify(chunkSource, never()).getChunkFuture(anyInt(), anyInt(), any(), anyBoolean());
+
+        future.complete(Either.left(neighbours.get(0)));
+        tick(0);
+        assertTrue(data.isInitialized());
+        assertEquals(279, data.getBase());
+        assertEquals(12.0F, data.getVis());
+        assertEquals(4.0F, data.getFlux());
+        verify(chunk).setUnsaved(true);
+    }
+
     @Test
     void twilightForestStartsWithDoubleTheRolledVis() {
         ChunkPos pos = new ChunkPos(3, -2);
         AuraData data = new AuraData();
         LevelChunk chunk = attach(pos, data);
+        attachBiomeNeighbours(pos);
         when(level.dimension()).thenReturn(TTDimensions.TWILIGHT_FOREST);
         when(level.getSeed()).thenReturn(37L);
 
@@ -354,6 +405,12 @@ class AuraCompatibilityTest {
         assertEquals(558, data.getBase());
         assertEquals(558.0F, data.getVis());
         verify(chunk, times(1)).setUnsaved(true);
+
+        AuraData partial = new AuraData((short) 0, 12.0F, 4.0F);
+        assertTrue(AuraGenHandler.initializeIfNeeded(level, chunk, partial));
+        assertEquals(558, partial.getBase());
+        assertEquals(12.0F, partial.getVis());
+        assertEquals(4.0F, partial.getFlux());
     }
 
     @Test
