@@ -50,8 +50,10 @@ public final class FluxRiftRenderer extends EntityRenderer<EntityFluxRift, FluxR
     public void extractRenderState(EntityFluxRift entity, FluxRiftRenderState state, float partialTicks) {
         super.extractRenderState(entity, state, partialTicks);
         state.points.clear();
-        state.points.addAll(entity.outline);
         state.widths.clear();
+        if (entity.isProjecting())
+            return;
+        state.points.addAll(entity.outline);
         state.widths.addAll(entity.outlineWidths);
         state.stability = entity.stabilityValue();
         state.animationTime = state.ageInTicks;

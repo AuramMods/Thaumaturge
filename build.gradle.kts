@@ -17,6 +17,12 @@ version = prop("mod_version")
 
 repositories {
     mavenCentral()
+    ivy {
+        url = uri("https://github.com/AuramMods/Optics/releases/download/")
+        patternLayout { artifact("v[revision]/[artifact]-[revision].[ext]") }
+        metadataSources { artifact() }
+        content { includeModule("art.arcane", "OpticsPortals") }
+    }
 }
 
 spotless {
@@ -88,6 +94,7 @@ prism {
                 compileOnly("maven.modrinth:distanthorizons:${prop("distant_horizons_version")}")
                 compileOnly("maven.modrinth:vdjF5PL5:${prop("dynamic_trees_version")}")
                 compileOnly("maven.modrinth:iris:${prop("iris_version")}")
+                compileOnly("art.arcane:OpticsPortals:0.1.15")
                 runtimeOnly("maven.modrinth:iris:${prop("iris_version")}")
                 runtimeOnly("maven.modrinth:sodium:${prop("sodium_version")}")
                 runtimeOnly("maven.modrinth:spark:${prop("spark_version")}")

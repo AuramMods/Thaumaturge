@@ -15,6 +15,7 @@ public final class TTIds {
     public static final String MODID = "thaumaturge";
     public static final String CURIOS = "curios";
     public static final String DISTANT_HORIZONS = "distanthorizons";
+    public static final String OPTICS_PORTALS = "optics_portals";
     public static final String FTB_LIBRARY = "ftblibrary";
     public static final String IRIS = "iris";
     public static final String DYNAMIC_TREES = "dynamictrees";

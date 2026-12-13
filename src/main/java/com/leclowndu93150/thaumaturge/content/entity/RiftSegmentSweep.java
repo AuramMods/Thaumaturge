@@ -63,7 +63,7 @@ final class RiftSegmentSweep {
             if (victim.isRemoved()) {
                 continue;
             }
-            if (victim instanceof Player player && player.isCreative()) {
+            if (victim instanceof Player player && (player.isCreative() || rift.isProjecting())) {
                 continue;
             }
             victim.hurtServer(level, source, EAT_DAMAGE);

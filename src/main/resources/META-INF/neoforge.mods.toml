@@ -84,6 +84,12 @@ versionRange = "[15.0.0-beta,)"
 ordering = "AFTER"
 side = "BOTH"
 [[dependencies."${mod_id}"]]
+modId = "optics_portals"
+type = "optional"
+versionRange = "[0.1.15,)"
+ordering = "AFTER"
+side = "BOTH"
+[[dependencies."${mod_id}"]]
 modId = "dynamictrees"
 type = "optional"
 versionRange = "[1.8.0-BETA04,)"
