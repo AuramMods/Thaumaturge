@@ -4,6 +4,8 @@ import com.leclowndu93150.thaumaturge.recipe.RecipeAccess;
 import net.minecraftforge.event.TickEvent;
 import com.leclowndu93150.thaumaturge.TTIds;
 import com.leclowndu93150.thaumaturge.network.ClientboundAspectIndexPayload;
+import java.util.ArrayList;
+import net.minecraft.network.Connection;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.server.MinecraftServer;
@@ -19,6 +21,8 @@ import com.leclowndu93150.thaumaturge.datamap.DataMapsUpdatedEvent;
 
 @EventBusSubscriber(modid = TTIds.MODID)
 public final class AspectIndexEvents {
+    // The integrated client shares the holder and only needs the normal JEI notification.
+    private static final ClientboundAspectIndexPayload LOCAL_NOTIFICATION = new ClientboundAspectIndexPayload(AspectIndex.EMPTY);
     private static volatile boolean datamapsReady = false;
     private static volatile boolean buildRequested = false;
     private static volatile MinecraftServer runningServer = null;
@@ -65,7 +69,8 @@ public final class AspectIndexEvents {
     @SubscribeEvent
     public static void onPlayerLogin(PlayerEvent.PlayerLoggedInEvent event) {
         if (event.getEntity() instanceof ServerPlayer player) {
-            PayloadNetwork.sendToPlayer(player, new ClientboundAspectIndexPayload(AspectIndexHolder.getConcrete()));
+            PayloadNetwork.sendToPlayer(player, player.connection.connection.isMemoryConnection()
+                    ? LOCAL_NOTIFICATION : new ClientboundAspectIndexPayload(AspectIndexHolder.getConcrete()));
         }
     }
 
@@ -80,8 +85,17 @@ public final class AspectIndexEvents {
             AspectIndexFile.write(index, server.registryAccess(), fingerprint, itemCount, recipeCount);
         }
         AspectIndexHolder.set(index);
-        if (!server.getPlayerList().getPlayers().isEmpty()) {
-            PayloadNetwork.sendToAllPlayers(new ClientboundAspectIndexPayload(index));
+        var remoteConnections = new ArrayList<Connection>();
+        for (ServerPlayer player : server.getPlayerList().getPlayers()) {
+            Connection connection = player.connection.connection;
+            if (connection.isMemoryConnection()) {
+                PayloadNetwork.sendToPlayer(player, LOCAL_NOTIFICATION);
+            } else {
+                remoteConnections.add(connection);
+            }
+        }
+        if (!remoteConnections.isEmpty()) {
+            PayloadNetwork.sendToConnections(remoteConnections, new ClientboundAspectIndexPayload(index));
         }
     }
 }
