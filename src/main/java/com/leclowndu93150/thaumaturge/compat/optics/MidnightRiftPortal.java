@@ -31,6 +31,7 @@ public final class MidnightRiftPortal {
     private UUID exit;
     private PortalBlueprint entranceShape;
     private PortalBlueprint exitShape;
+    private MidnightSurface search;
     private Vec3 origin;
     private int size;
     private int seed;
@@ -53,27 +54,42 @@ public final class MidnightRiftPortal {
 
     public boolean tick(ServerLevel level, EntityFluxRift rift) {
         boolean changed = !rift.position().equals(origin) || size != rift.currentSize() || seed != rift.shapeSeed();
-        if (!changed) {
+        if (!changed && search == null) {
             if (entrance == null) return false;
             if (rift.tickCount % 20 != 0 || linked()) return true;
         }
-        origin = rift.position();
-        size = rift.currentSize();
-        seed = rift.shapeSeed();
-        if (level.dimension().equals(midnight) || level.getServer().getLevel(midnight) == null) {
+        if (changed) {
+            origin = rift.position();
+            size = rift.currentSize();
+            seed = rift.shapeSeed();
+            search = null;
+        }
+        ServerLevel destination = level.getServer().getLevel(midnight);
+        if (level.dimension().equals(midnight) || destination == null) {
             close();
             return false;
         }
-        return sync(level.dimension(), origin, rift.outline);
+        return sync(level.dimension(), MidnightSurface.Destination.of(destination), origin, rift.outline);
     }
 
-    boolean sync(ResourceKey<Level> source, Vec3 position, List<Vec3> outline) {
+    boolean sync(ResourceKey<Level> source, MidnightSurface.Destination destination, Vec3 position, List<Vec3> outline) {
         try {
-            PortalVolume volume = PortalVolume.of(source, cells(position, outline));
-            entranceShape = new PortalBlueprint(volume, PortalBlueprint.Shape.SMOOTH_VOLUMETRIC, Direction.SOUTH);
-            exitShape = new PortalBlueprint(volume.movedTo(midnight, volume.origin()), entranceShape.shape(), entranceShape.front());
+            if (search == null) {
+                PortalVolume volume = PortalVolume.of(source, cells(position, outline));
+                if (entranceShape != null && volume.equals(entranceShape.markers()) && linked()) return true;
+                entranceShape = new PortalBlueprint(volume, PortalBlueprint.Shape.SMOOTH_VOLUMETRIC, Direction.SOUTH);
+                search = new MidnightSurface(volume, BlockPos.containing(position));
+            }
+            BlockPos target = search.poll(destination);
+            if (target == null) {
+                removePair();
+                return false;
+            }
+            search = null;
+            exitShape = new PortalBlueprint(entranceShape.markers().movedTo(midnight, target),
+                    entranceShape.shape(), entranceShape.front());
             if (linked()) return true;
-            close();
+            removePair();
             AuthoredPortal first = portals.createAuthored(
                     entranceName, AuthoredPortal.Kind.PORTAL, entranceShape, true, PortalEdge.WISPY);
             entrance = first.id();
@@ -100,6 +116,11 @@ public final class MidnightRiftPortal {
     }
 
     public void close() {
+        search = null;
+        removePair();
+    }
+
+    private void removePair() {
         if (entrance != null) portals.remove(entrance);
         if (exit != null) portals.remove(exit);
         entrance = null;

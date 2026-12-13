@@ -12,6 +12,8 @@ public final class TTTicketTypes {
             "thaumaturge:labyrinth_transit", Comparator.<UUID>naturalOrder(), TRANSIT_LIFETIME);
     public static final TicketType<ChunkPos> LABYRINTH_ENCOUNTER = TicketType.create(
             "thaumaturge:labyrinth_encounter", Comparator.comparingLong(ChunkPos::toLong), ENCOUNTER_LIFETIME);
+    public static final TicketType<ChunkPos> MIDNIGHT_SURFACE = TicketType.create(
+            "thaumaturge:midnight_surface", Comparator.comparingLong(ChunkPos::toLong), 100);
 
     private TTTicketTypes() {}
 }
