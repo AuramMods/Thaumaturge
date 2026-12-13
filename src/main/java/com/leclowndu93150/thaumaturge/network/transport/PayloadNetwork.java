@@ -6,6 +6,7 @@ import com.leclowndu93150.thaumaturge.network.transport.PayloadCatalog.Flow;
 import com.leclowndu93150.thaumaturge.serialization.RegistryContext;
 import com.leclowndu93150.thaumaturge.serialization.stream.RegistryFriendlyByteBuf;
 import com.leclowndu93150.thaumaturge.serialization.stream.StreamCodec;
+import java.util.List;
 import java.util.Objects;
 import java.util.concurrent.CompletableFuture;
 import java.util.function.BiConsumer;
@@ -96,6 +97,10 @@ public final class PayloadNetwork {
         for (ModPayload payload : payloads) {
             CHANNEL.send(PacketDistributor.PLAYER.with(() -> player), new Clientbound(payload));
         }
+    }
+
+    public static void sendToConnections(List<Connection> connections, ModPayload payload) {
+        CHANNEL.send(PacketDistributor.NMLIST.with(() -> connections), new Clientbound(payload));
     }
 
     public static void sendToAllPlayers(ModPayload... payloads) {
