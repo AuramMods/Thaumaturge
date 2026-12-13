@@ -573,6 +573,12 @@ repositories {
     maven { url = 'https://maven.ftb.dev/releases'; content { includeGroup 'dev.ftb.mods' } }
     maven { url = 'https://api.modrinth.com/maven'; content { includeGroup 'maven.modrinth' } }
     maven { url = 'https://modmaven.dev/'; content { includeGroup 'appeng' } }
+    ivy {
+        url = 'https://github.com/AuramMods/Optics/releases/download/'
+        patternLayout { artifact 'v[revision]/[artifact]-[revision].[ext]' }
+        metadataSources { artifact() }
+        content { includeModule 'art.arcane', 'OpticsPortals' }
+    }
 }
 
 dependencies {
@@ -586,6 +592,7 @@ dependencies {
     compileOnly fg.deobf("maven.modrinth:distanthorizons:${distant_horizons_version}")
     compileOnly fg.deobf("maven.modrinth:vdjF5PL5:${dynamic_trees_version}")
     compileOnly fg.deobf("maven.modrinth:oculus:${oculus_version}")
+    compileOnly fg.deobf("art.arcane:OpticsPortals:${optics_version}")
     compileOnly fg.deobf("appeng:appliedenergistics2-forge:${ae2_version}")
     // The universal JAR already includes ZenCode. ForgeGradle also resolves the
     // original coordinate, so use an artifact-only declaration for both paths.
@@ -604,6 +611,7 @@ dependencies {
     testImplementation platform('org.junit:junit-bom:5.11.4')
     testImplementation 'org.junit.jupiter:junit-jupiter'
     testImplementation 'org.mockito:mockito-core:5.15.2'
+    testImplementation fg.deobf("art.arcane:OpticsPortals:${optics_version}")
     testImplementation fg.deobf("maven.modrinth:jade:${jade_version}")
     testImplementation fg.deobf("mezz.jei:jei-${minecraft_version}-forge:${jei_version}")
     testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
@@ -629,6 +637,7 @@ dependencies {
 
     // Run with -PportIntegrations to exercise JEI, Jade and Dynamic Trees integration.
     if (providers.gradleProperty('portIntegrations').isPresent()) {
+        runtimeOnly fg.deobf("art.arcane:OpticsPortals:${optics_version}")
         runtimeOnly fg.deobf("mezz.jei:jei-${minecraft_version}-forge:${jei_version}")
         runtimeOnly fg.deobf("maven.modrinth:jade:${jade_version}")
         runtimeOnly fg.deobf("maven.modrinth:vdjF5PL5:${dynamic_trees_version}")

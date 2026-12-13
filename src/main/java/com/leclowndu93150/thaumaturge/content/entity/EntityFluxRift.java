@@ -1,5 +1,8 @@
 package com.leclowndu93150.thaumaturge.content.entity;
 
+import com.leclowndu93150.thaumaturge.TTIds;
+import com.leclowndu93150.thaumaturge.compat.auram.AuramVisualSources;
+import com.leclowndu93150.thaumaturge.compat.optics.MidnightRiftPortal;
 import com.leclowndu93150.thaumaturge.registry.TTSounds;
 import java.util.ArrayList;
 import java.util.List;
@@ -19,7 +22,7 @@ import net.minecraft.world.entity.MoverType;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
-import com.leclowndu93150.thaumaturge.compat.auram.AuramVisualSources;
+import net.minecraftforge.fml.ModList;
 
 public final class EntityFluxRift extends Entity implements ISidedHurt {
     public static final int MAX_RIFT_SIZE = 100;
@@ -32,6 +35,8 @@ public final class EntityFluxRift extends Entity implements ISidedHurt {
             SynchedEntityData.defineId(EntityFluxRift.class, EntityDataSerializers.INT);
     private static final EntityDataAccessor<Integer> SEED =
             SynchedEntityData.defineId(EntityFluxRift.class, EntityDataSerializers.INT);
+    private static final EntityDataAccessor<Boolean> PROJECTING =
+            SynchedEntityData.defineId(EntityFluxRift.class, EntityDataSerializers.BOOLEAN);
 
     private static final String COLLAPSE_SIZE_KEY = "collapse_size";
     private static final String SIZE_KEY = "rift_size";
@@ -72,6 +77,7 @@ public final class EntityFluxRift extends Entity implements ISidedHurt {
     private int collapseSize;
     private int builtSize = -1;
     private int builtSeed;
+    private MidnightRiftPortal portal;
 
     public EntityFluxRift(EntityType<? extends EntityFluxRift> type, Level level) {
         super(type, level);
@@ -93,6 +99,7 @@ public final class EntityFluxRift extends Entity implements ISidedHurt {
         getEntityData().define(SIZE, DEFAULT_SIZE);
         getEntityData().define(STABILITY, 0.0F);
         getEntityData().define(COLLAPSE, false);
+        getEntityData().define(PROJECTING, false);
     }
 
     private <T> T synced(EntityDataAccessor<T> accessor) {
@@ -122,13 +129,15 @@ public final class EntityFluxRift extends Entity implements ISidedHurt {
     }
 
     private void tickServer(ServerLevel level) {
-        ensureSeeded();
-        this.sweep.tick(level, this);
         boolean collapsing = isCollapsing();
         if (!collapsing && this.outline.size() < MIN_OUTLINE_POINTS) {
             beginCollapse();
             collapsing = true;
         }
+        if (!collapsing || this.portal == null) {
+            updatePortal(level, !collapsing);
+        }
+        this.sweep.tick(level, this);
         if (collapsing && this.collapse.tick(level, this)) {
             return;
         }
@@ -169,6 +178,7 @@ public final class EntityFluxRift extends Entity implements ISidedHurt {
     @Override
     public void tick() {
         super.tick();
+        if (level() instanceof ServerLevel) ensureSeeded();
         refreshOutlineIfStale();
         if (this.level() instanceof ServerLevel server) {
             tickServer(server);
@@ -226,12 +236,35 @@ public final class EntityFluxRift extends Entity implements ISidedHurt {
         return synced(COLLAPSE);
     }
 
+    public boolean isProjecting() {
+        return synced(PROJECTING);
+    }
+
+    private void updatePortal(ServerLevel level, boolean open) {
+        if (this.portal == null) {
+            if (!ModList.get().isLoaded(TTIds.OPTICS_PORTALS)) return;
+            this.portal = new MidnightRiftPortal(level, getUUID());
+        }
+        if (!open) this.portal.close();
+        boolean projecting = open && this.portal.tick(level, this);
+        if (isProjecting() != projecting) publish(PROJECTING, projecting);
+    }
+
+    @Override
+    public void remove(RemovalReason reason) {
+        if (level() instanceof ServerLevel server && (reason.shouldDestroy() || reason == RemovalReason.CHANGED_DIMENSION)) {
+            updatePortal(server, false);
+        }
+        super.remove(reason);
+    }
+
     public void beginCollapse() {
         if (isCollapsing()) {
             return;
         }
         this.collapseSize = currentSize();
         publish(COLLAPSE, true);
+        if (level() instanceof ServerLevel server) updatePortal(server, false);
     }
 
     public int collapseSize() {

@@ -39,6 +39,13 @@ ordering="AFTER"
 side="BOTH"
 
 [[dependencies.${mod_id}]]
+modId="optics_portals"
+mandatory=false
+versionRange="[0.1.15,)"
+ordering="AFTER"
+side="BOTH"
+
+[[dependencies.${mod_id}]]
 modId="jade"
 mandatory=false
 versionRange="[11.13.2,12)"

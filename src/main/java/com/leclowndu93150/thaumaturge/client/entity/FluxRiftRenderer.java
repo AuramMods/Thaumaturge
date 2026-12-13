@@ -105,6 +105,7 @@ public final class FluxRiftRenderer extends EntityRenderer<EntityFluxRift> {
             MultiBufferSource buffers,
             int packedLight) {
         super.render(entity, entityYaw, partialTicks, poseStack, buffers, packedLight);
+        if (entity.isProjecting()) return;
         List<Vec3> outline = entity.outline;
         List<Float> widths = entity.outlineWidths;
         int count = Math.min(outline.size(), widths.size());
