@@ -6,6 +6,7 @@ import com.leclowndu93150.thaumaturge.network.effect.ClientboundSpawnParticlePay
 import com.leclowndu93150.thaumaturge.registry.TTAttachments;
 import com.leclowndu93150.thaumaturge.registry.TTParticles;
 import java.util.HashSet;
+import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
@@ -35,19 +36,24 @@ public final class AuraManager {
     private AuraManager() {}
 
     public static void onChunkLoaded(ServerLevel level, ChunkPos pos) {
-        STATES.computeIfAbsent(level.dimension(), key -> new DimensionState()).loaded.add(pos);
+        STATES.computeIfAbsent(level.dimension(), key -> new DimensionState()).addChunk(pos);
     }
 
     public static void onChunkUnloaded(ServerLevel level, ChunkPos pos) {
         DimensionState state = STATES.get(level.dimension());
         if (state != null) {
-            state.loaded.remove(pos);
+            state.removeChunk(pos);
         }
     }
 
     public static Set<ChunkPos> loadedChunksSnapshot(ServerLevel level) {
         DimensionState state = STATES.get(level.dimension());
-        return state == null ? new HashSet<>() : new HashSet<>(state.loaded);
+        return state == null ? new HashSet<>() : state.snapshot();
+    }
+
+    static List<ChunkPos> tickOrder(ServerLevel level) {
+        DimensionState state = STATES.get(level.dimension());
+        return state == null ? List.of() : state.tickOrder();
     }
 
     public static void queueRiftTrigger(ServerLevel level, BlockPos pos) {
@@ -189,6 +195,25 @@ public final class AuraManager {
     private static final class DimensionState {
         private final Set<ChunkPos> loaded = ConcurrentHashMap.newKeySet();
         private final AtomicReference<BlockPos> riftTrigger = new AtomicReference<>();
+        private @Nullable List<ChunkPos> order;
+
+        synchronized void addChunk(ChunkPos pos) {
+            if (loaded.add(pos)) order = null;
+        }
+
+        synchronized void removeChunk(ChunkPos pos) {
+            if (loaded.remove(pos)) order = null;
+        }
+
+        synchronized Set<ChunkPos> snapshot() {
+            return new HashSet<>(loaded);
+        }
+
+        synchronized List<ChunkPos> tickOrder() {
+            // Balancing consumes RNG in the encounter order of the copied HashSet.
+            if (order == null) order = List.copyOf(new HashSet<>(loaded));
+            return order;
+        }
     }
 
     private enum Pool {
