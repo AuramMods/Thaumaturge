@@ -68,7 +68,7 @@ public final class AuraTickHandler {
         }
         MoonProfile profile = moonProfile(level);
         RandomSource random = level.getRandom();
-        for (ChunkPos pos : AuraManager.loadedChunksSnapshot(level)) {
+        for (ChunkPos pos : AuraManager.tickOrder(level)) {
             LevelChunk chunk = level.getChunkSource().getChunkNow(pos.x, pos.z);
             if (chunk != null) {
                 balanceChunk(level, chunk, pos, profile, random);
