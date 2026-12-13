@@ -17,6 +17,8 @@ import net.neoforged.neoforge.registries.datamaps.DataMapsUpdatedEvent;
 
 @EventBusSubscriber(modid = TTIds.MODID)
 public final class AspectIndexEvents {
+    // The integrated client shares the holder and only needs the normal JEI notification.
+    private static final ClientboundAspectIndexPayload LOCAL_NOTIFICATION = new ClientboundAspectIndexPayload(AspectIndex.EMPTY);
     private static volatile boolean datamapsReady = false;
     private static volatile boolean buildRequested = false;
     private static volatile MinecraftServer runningServer = null;
@@ -62,7 +64,8 @@ public final class AspectIndexEvents {
     @SubscribeEvent
     public static void onPlayerLogin(PlayerEvent.PlayerLoggedInEvent event) {
         if (event.getEntity() instanceof ServerPlayer player) {
-            PacketDistributor.sendToPlayer(player, new ClientboundAspectIndexPayload(AspectIndexHolder.getConcrete()));
+            PacketDistributor.sendToPlayer(player, player.connection.getConnection().isMemoryConnection()
+                    ? LOCAL_NOTIFICATION : new ClientboundAspectIndexPayload(AspectIndexHolder.getConcrete()));
         }
     }
 
@@ -76,8 +79,10 @@ public final class AspectIndexEvents {
             AspectIndexFile.write(index, server.registryAccess(), fingerprint, itemCount, recipeCount);
         }
         AspectIndexHolder.set(index);
-        if (!server.getPlayerList().getPlayers().isEmpty()) {
-            PacketDistributor.sendToAllPlayers(new ClientboundAspectIndexPayload(index));
+        var fullIndex = new ClientboundAspectIndexPayload(index);
+        for (ServerPlayer player : server.getPlayerList().getPlayers()) {
+            PacketDistributor.sendToPlayer(player, player.connection.getConnection().isMemoryConnection()
+                    ? LOCAL_NOTIFICATION : fullIndex);
         }
     }
 }
