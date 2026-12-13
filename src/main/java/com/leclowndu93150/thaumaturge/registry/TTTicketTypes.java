@@ -15,6 +15,7 @@ public final class TTTicketTypes {
 
     public static final DeferredHolder<TicketType, TicketType> LABYRINTH_TRANSIT = TICKET_TYPES.register("labyrinth_transit", () -> new TicketType(TRANSIT_LIFETIME, TicketType.FLAG_LOADING));
     public static final DeferredHolder<TicketType, TicketType> LABYRINTH_ENCOUNTER = TICKET_TYPES.register("labyrinth_encounter", () -> new TicketType(ENCOUNTER_LIFETIME, TicketType.FLAG_LOADING));
+    public static final DeferredHolder<TicketType, TicketType> MIDNIGHT_SURFACE = TICKET_TYPES.register("midnight_surface", () -> new TicketType(100L, TicketType.FLAG_LOADING));
 
     private TTTicketTypes() {}
 
