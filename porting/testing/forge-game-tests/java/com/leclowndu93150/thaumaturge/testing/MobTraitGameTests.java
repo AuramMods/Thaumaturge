@@ -22,6 +22,7 @@ import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraftforge.common.ForgeHooks;
 import net.minecraftforge.event.ForgeEventFactory;
 import net.minecraftforge.gametest.GameTestHolder;
 import net.minecraftforge.gametest.PrefixGameTestTemplate;
@@ -37,6 +38,19 @@ public final class MobTraitGameTests {
         cow.remove(Entity.RemovalReason.KILLED);
         test.assertTrue(ForgeEventFactory.getExperienceDrop(cow, null, 7) == 7,
                 "An XP event after removal should preserve the original XP");
+        test.succeed();
+    }
+
+    @GameTest(template = "golem_room", batch = "mob_traits")
+    public static void deathEventWorksAfterConversionRemovesTheEntity(GameTestHelper test) {
+        // Guard Villagers turns a guard into a zombie villager, which removes it, and only then reports its death.
+        var villager = test.spawnWithNoFreeWill(EntityType.VILLAGER, new BlockPos(4, 2, 4));
+        var zombie = villager.convertTo(EntityType.ZOMBIE_VILLAGER, true);
+        test.assertTrue(villager.isRemoved() && zombie != null, "The villager should have been converted");
+        ForgeHooks.onLivingDeath(villager, test.getLevel().damageSources().mobAttack(zombie));
+        test.assertTrue(AttachmentData.getExistingDataOrNull(villager, TTAttachments.LEGACY_TAINT_SPIDERLING) == null
+                && !AttachmentData.has(villager, TTAttachments.LEGACY_TAINT_SPIDERLING), "A removed entity should have no state");
+        zombie.discard();
         test.succeed();
     }
 

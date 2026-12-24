@@ -55,6 +55,13 @@ public final class AttachmentData {
     }
 
     public static AttachmentStorage storage(Object owner) {
+        AttachmentStorage attachments = storageOrNull(owner);
+        if (attachments == null) throw new IllegalStateException("Thaumaturge state capability is missing on " + owner);
+        return attachments;
+    }
+
+    /** Null once the owner is gone. A creature that turns into another one is removed before its death event fires. */
+    private static @Nullable AttachmentStorage storageOrNull(Object owner) {
         // Mods can invalidate a dying player's Forge capabilities while that player still joins, ticks or renders.
         if (owner instanceof PlayerAccess player) {
             AttachmentStorage attachments = player.thaumaturge$getAttachments();
@@ -63,13 +70,20 @@ public final class AttachmentData {
         if (!(owner instanceof ICapabilityProvider provider)) {
             throw new IllegalArgumentException("Not a Forge capability owner: " + owner);
         }
-        return findStorage(provider).orElseThrow(
-                () -> new IllegalStateException("Thaumaturge state capability is missing on " + owner));
+        return findStorage(provider).orElse(null);
     }
 
     public static <T> T get(Object owner, AttachmentKey<T> key) { return storage(owner).get(key); }
-    public static <T> T getExistingDataOrNull(Object owner, AttachmentKey<T> key) { return storage(owner).getExisting(key); }
-    public static boolean has(Object owner, AttachmentKey<?> key) { return storage(owner).has(key); }
+
+    public static <T> @Nullable T getExistingDataOrNull(Object owner, AttachmentKey<T> key) {
+        AttachmentStorage attachments = storageOrNull(owner);
+        return attachments == null ? null : attachments.getExisting(key);
+    }
+
+    public static boolean has(Object owner, AttachmentKey<?> key) {
+        AttachmentStorage attachments = storageOrNull(owner);
+        return attachments != null && attachments.has(key);
+    }
 
     public static <T> T set(Object owner, AttachmentKey<T> key, T value) {
         T previous = storage(owner).set(key, value);
