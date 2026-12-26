@@ -73,7 +73,15 @@ public final class AttachmentData {
         return findStorage(provider).orElse(null);
     }
 
-    public static <T> T get(Object owner, AttachmentKey<T> key) { return storage(owner).get(key); }
+    /** Forge drops an entity's capabilities when it is removed, but events and explosions can still name it. */
+    private static boolean isGone(Object owner) {
+        return owner instanceof Entity entity && entity.isRemoved() && storageOrNull(entity) == null;
+    }
+
+    /** A removed entity reads as the default. */
+    public static <T> T get(Object owner, AttachmentKey<T> key) {
+        return isGone(owner) ? key.createDefault() : storage(owner).get(key);
+    }
 
     public static <T> @Nullable T getExistingDataOrNull(Object owner, AttachmentKey<T> key) {
         AttachmentStorage attachments = storageOrNull(owner);
@@ -85,13 +93,16 @@ public final class AttachmentData {
         return attachments != null && attachments.has(key);
     }
 
-    public static <T> T set(Object owner, AttachmentKey<T> key, T value) {
+    /** Writes to a removed entity are dropped. A live owner without the capability is still an error. */
+    public static <T> @Nullable T set(Object owner, AttachmentKey<T> key, T value) {
+        if (isGone(owner)) return null;
         T previous = storage(owner).set(key, value);
         sync(owner, key);
         return previous;
     }
 
-    public static <T> T remove(Object owner, AttachmentKey<T> key) {
+    public static <T> @Nullable T remove(Object owner, AttachmentKey<T> key) {
+        if (isGone(owner)) return null;
         T previous = storage(owner).remove(key);
         sync(owner, key);
         return previous;
@@ -155,7 +166,9 @@ public final class AttachmentData {
     }
 
     private static void syncPresent(Entity owner, ServerPlayer recipient) {
-        for (AttachmentKey<?> key : storage(owner).presentKeys()) {
+        AttachmentStorage attachments = storageOrNull(owner);
+        if (attachments == null) return; // A mob discarded while it joins the level is still tracked.
+        for (AttachmentKey<?> key : attachments.presentKeys()) {
             if (key.syncCodec() != null && (!key.ownerOnly() || owner == recipient)) {
                 PayloadNetwork.sendToPlayer(recipient, syncPayload(owner, key));
             }

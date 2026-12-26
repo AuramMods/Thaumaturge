@@ -10,6 +10,7 @@ import com.leclowndu93150.thaumaturge.registry.TTEntities;
 import com.leclowndu93150.thaumaturge.registry.TTMobTraits;
 import com.leclowndu93150.thaumaturge.state.AttachmentData;
 import java.util.List;
+import java.util.function.Consumer;
 import net.minecraft.core.BlockPos;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
@@ -21,9 +22,15 @@ import net.minecraft.world.entity.ai.goal.WrappedGoal;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
+import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.phys.Vec3;
 import net.minecraftforge.common.ForgeHooks;
+import net.minecraftforge.common.MinecraftForge;
+import net.minecraftforge.common.util.FakePlayerFactory;
 import net.minecraftforge.event.ForgeEventFactory;
+import net.minecraftforge.event.entity.EntityJoinLevelEvent;
+import net.minecraftforge.eventbus.api.EventPriority;
 import net.minecraftforge.gametest.GameTestHolder;
 import net.minecraftforge.gametest.PrefixGameTestTemplate;
 
@@ -51,6 +58,64 @@ public final class MobTraitGameTests {
         test.assertTrue(AttachmentData.getExistingDataOrNull(villager, TTAttachments.LEGACY_TAINT_SPIDERLING) == null
                 && !AttachmentData.has(villager, TTAttachments.LEGACY_TAINT_SPIDERLING), "A removed entity should have no state");
         zombie.discard();
+        test.succeed();
+    }
+
+    @GameTest(template = "golem_room", batch = "mob_traits")
+    public static void explosionFromARemovedAttackerStillHurts(GameTestHelper test) {
+        // A Royal Variations bomb is a mob that discards itself and then explodes as the attacker.
+        var bomb = test.spawnWithNoFreeWill(EntityType.ZOMBIE, new BlockPos(3, 2, 4));
+        var cow = test.spawnWithNoFreeWill(EntityType.COW, new BlockPos(5, 2, 4));
+        bomb.discard();
+        test.getLevel().explode(bomb, bomb.getX(), bomb.getY(0.0625), bomb.getZ(), 2.0F, Level.ExplosionInteraction.NONE);
+        test.assertTrue(cow.getHealth() < cow.getMaxHealth(), "The explosion should have hurt the cow");
+        test.assertTrue(!MobTraits.isTainted(bomb), "A removed attacker should have no traits");
+        cow.discard();
+        test.succeed();
+    }
+
+    @GameTest(template = "golem_room", batch = "mob_traits")
+    public static void mobDiscardedWhileJoiningCanStillBeRolledAndTracked(GameTestHelper test) {
+        // A listener that discards without canceling leaves later listeners and the tracker with a removed mob.
+        var zombie = EntityType.ZOMBIE.create(test.getLevel());
+        zombie.moveTo(Vec3.atBottomCenterOf(test.absolutePos(new BlockPos(4, 2, 4))));
+        Consumer<EntityJoinLevelEvent> discard = event -> {
+            if (event.getEntity() == zombie) zombie.discard();
+        };
+        MinecraftForge.EVENT_BUS.addListener(EventPriority.HIGHEST, false, EntityJoinLevelEvent.class, discard);
+        try {
+            test.getLevel().addFreshEntity(zombie);
+        } finally {
+            MinecraftForge.EVENT_BUS.unregister(discard);
+        }
+        test.assertTrue(zombie.isRemoved(), "The zombie should have been discarded while joining");
+        ForgeEventFactory.onStartEntityTracking(zombie, FakePlayerFactory.getMinecraft(test.getLevel()));
+        test.succeed();
+    }
+
+    @GameTest(template = "golem_room", batch = "mob_traits")
+    public static void removedMobReadsDefaultsAndDropsWrites(GameTestHelper test) {
+        var zombie = test.spawnWithNoFreeWill(EntityType.ZOMBIE, new BlockPos(4, 2, 4));
+        AttachmentData.set(zombie, TTAttachments.LEGACY_TAINT_SPIDERLING, true);
+        zombie.discard();
+        test.assertTrue(!AttachmentData.get(zombie, TTAttachments.LEGACY_TAINT_SPIDERLING),
+                "A removed mob should read the default");
+        AttachmentData.set(zombie, TTAttachments.LEGACY_TAINT_SPIDERLING, true);
+        AttachmentData.remove(zombie, TTAttachments.LEGACY_TAINT_SPIDERLING);
+        test.assertTrue(!AttachmentData.has(zombie, TTAttachments.LEGACY_TAINT_SPIDERLING)
+                && !MobTraits.add(zombie, TTMobTraits.registry().getHolderOrThrow(MobTraits.TAINTED)),
+                "A removed mob should take no state");
+
+        var live = test.spawnWithNoFreeWill(EntityType.ZOMBIE, new BlockPos(4, 2, 4));
+        live.invalidateCaps();
+        try {
+            AttachmentData.set(live, TTAttachments.LEGACY_TAINT_SPIDERLING, true);
+            test.fail("A live mob without the capability should be reported");
+        } catch (IllegalStateException expected) {
+            test.assertTrue(expected.getMessage().contains("capability is missing"), "Unexpected failure: " + expected);
+        } finally {
+            live.discard();
+        }
         test.succeed();
     }
 
