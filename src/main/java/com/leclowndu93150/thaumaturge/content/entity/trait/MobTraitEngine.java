@@ -25,7 +25,7 @@ public final class MobTraitEngine {
     }
 
     public static boolean add(LivingEntity mob, Holder<MobTrait> trait) {
-        if (mob.level().isClientSide()) {
+        if (mob.level().isClientSide() || mob.isRemoved()) {
             return false;
         }
         MobTraitState state = AttachmentData.get(mob, TTAttachments.MOB_TRAITS);
